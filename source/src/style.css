@@ -200,7 +200,10 @@ svg {
 }
 
 .language-option {
+  display: block;
   padding: 10px 12px;
+  color: inherit;
+  text-decoration: none;
   text-align: start;
   border: 0;
   background: transparent;

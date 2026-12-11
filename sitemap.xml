@@ -1,2 +1,444 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"></urlset>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+  <url>
+    <loc>https://pdffixer.online/</loc>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://pdffixer.online/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pdffixer.online/en/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://pdffixer.online/de/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://pdffixer.online/"/>
+  </url>
+  <url>
+    <loc>https://pdffixer.online/en/</loc>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://pdffixer.online/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pdffixer.online/en/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://pdffixer.online/de/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://pdffixer.online/"/>
+  </url>
+  <url>
+    <loc>https://pdffixer.online/de/</loc>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://pdffixer.online/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pdffixer.online/en/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://pdffixer.online/de/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://pdffixer.online/"/>
+  </url>
+  <url>
+    <loc>https://pdffixer.online/tools</loc>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://pdffixer.online/tools"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pdffixer.online/en/tools"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://pdffixer.online/de/tools"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://pdffixer.online/tools"/>
+  </url>
+  <url>
+    <loc>https://pdffixer.online/en/tools</loc>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://pdffixer.online/tools"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pdffixer.online/en/tools"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://pdffixer.online/de/tools"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://pdffixer.online/tools"/>
+  </url>
+  <url>
+    <loc>https://pdffixer.online/de/tools</loc>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://pdffixer.online/tools"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pdffixer.online/en/tools"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://pdffixer.online/de/tools"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://pdffixer.online/tools"/>
+  </url>
+  <url>
+    <loc>https://pdffixer.online/privacy</loc>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://pdffixer.online/privacy"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pdffixer.online/en/privacy"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://pdffixer.online/de/privacy"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://pdffixer.online/privacy"/>
+  </url>
+  <url>
+    <loc>https://pdffixer.online/en/privacy</loc>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://pdffixer.online/privacy"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pdffixer.online/en/privacy"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://pdffixer.online/de/privacy"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://pdffixer.online/privacy"/>
+  </url>
+  <url>
+    <loc>https://pdffixer.online/de/privacy</loc>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://pdffixer.online/privacy"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pdffixer.online/en/privacy"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://pdffixer.online/de/privacy"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://pdffixer.online/privacy"/>
+  </url>
+  <url>
+    <loc>https://pdffixer.online/contact</loc>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://pdffixer.online/contact"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pdffixer.online/en/contact"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://pdffixer.online/de/contact"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://pdffixer.online/contact"/>
+  </url>
+  <url>
+    <loc>https://pdffixer.online/en/contact</loc>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://pdffixer.online/contact"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pdffixer.online/en/contact"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://pdffixer.online/de/contact"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://pdffixer.online/contact"/>
+  </url>
+  <url>
+    <loc>https://pdffixer.online/de/contact</loc>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://pdffixer.online/contact"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pdffixer.online/en/contact"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://pdffixer.online/de/contact"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://pdffixer.online/contact"/>
+  </url>
+  <url>
+    <loc>https://pdffixer.online/editor</loc>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://pdffixer.online/editor"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pdffixer.online/en/editor"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://pdffixer.online/de/editor"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://pdffixer.online/editor"/>
+  </url>
+  <url>
+    <loc>https://pdffixer.online/en/editor</loc>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://pdffixer.online/editor"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pdffixer.online/en/editor"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://pdffixer.online/de/editor"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://pdffixer.online/editor"/>
+  </url>
+  <url>
+    <loc>https://pdffixer.online/de/editor</loc>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://pdffixer.online/editor"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pdffixer.online/en/editor"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://pdffixer.online/de/editor"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://pdffixer.online/editor"/>
+  </url>
+  <url>
+    <loc>https://pdffixer.online/merge-pdf</loc>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://pdffixer.online/merge-pdf"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pdffixer.online/en/merge-pdf"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://pdffixer.online/de/merge-pdf"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://pdffixer.online/merge-pdf"/>
+  </url>
+  <url>
+    <loc>https://pdffixer.online/en/merge-pdf</loc>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://pdffixer.online/merge-pdf"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pdffixer.online/en/merge-pdf"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://pdffixer.online/de/merge-pdf"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://pdffixer.online/merge-pdf"/>
+  </url>
+  <url>
+    <loc>https://pdffixer.online/de/merge-pdf</loc>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://pdffixer.online/merge-pdf"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pdffixer.online/en/merge-pdf"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://pdffixer.online/de/merge-pdf"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://pdffixer.online/merge-pdf"/>
+  </url>
+  <url>
+    <loc>https://pdffixer.online/split-pdf</loc>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://pdffixer.online/split-pdf"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pdffixer.online/en/split-pdf"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://pdffixer.online/de/split-pdf"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://pdffixer.online/split-pdf"/>
+  </url>
+  <url>
+    <loc>https://pdffixer.online/en/split-pdf</loc>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://pdffixer.online/split-pdf"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pdffixer.online/en/split-pdf"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://pdffixer.online/de/split-pdf"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://pdffixer.online/split-pdf"/>
+  </url>
+  <url>
+    <loc>https://pdffixer.online/de/split-pdf</loc>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://pdffixer.online/split-pdf"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pdffixer.online/en/split-pdf"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://pdffixer.online/de/split-pdf"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://pdffixer.online/split-pdf"/>
+  </url>
+  <url>
+    <loc>https://pdffixer.online/editor</loc>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://pdffixer.online/editor"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pdffixer.online/en/editor"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://pdffixer.online/de/editor"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://pdffixer.online/editor"/>
+  </url>
+  <url>
+    <loc>https://pdffixer.online/en/editor</loc>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://pdffixer.online/editor"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pdffixer.online/en/editor"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://pdffixer.online/de/editor"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://pdffixer.online/editor"/>
+  </url>
+  <url>
+    <loc>https://pdffixer.online/de/editor</loc>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://pdffixer.online/editor"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pdffixer.online/en/editor"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://pdffixer.online/de/editor"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://pdffixer.online/editor"/>
+  </url>
+  <url>
+    <loc>https://pdffixer.online/images-to-pdf</loc>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://pdffixer.online/images-to-pdf"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pdffixer.online/en/images-to-pdf"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://pdffixer.online/de/images-to-pdf"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://pdffixer.online/images-to-pdf"/>
+  </url>
+  <url>
+    <loc>https://pdffixer.online/en/images-to-pdf</loc>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://pdffixer.online/images-to-pdf"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pdffixer.online/en/images-to-pdf"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://pdffixer.online/de/images-to-pdf"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://pdffixer.online/images-to-pdf"/>
+  </url>
+  <url>
+    <loc>https://pdffixer.online/de/images-to-pdf</loc>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://pdffixer.online/images-to-pdf"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pdffixer.online/en/images-to-pdf"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://pdffixer.online/de/images-to-pdf"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://pdffixer.online/images-to-pdf"/>
+  </url>
+  <url>
+    <loc>https://pdffixer.online/pdf-to-images</loc>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://pdffixer.online/pdf-to-images"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pdffixer.online/en/pdf-to-images"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://pdffixer.online/de/pdf-to-images"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://pdffixer.online/pdf-to-images"/>
+  </url>
+  <url>
+    <loc>https://pdffixer.online/en/pdf-to-images</loc>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://pdffixer.online/pdf-to-images"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pdffixer.online/en/pdf-to-images"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://pdffixer.online/de/pdf-to-images"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://pdffixer.online/pdf-to-images"/>
+  </url>
+  <url>
+    <loc>https://pdffixer.online/de/pdf-to-images</loc>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://pdffixer.online/pdf-to-images"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pdffixer.online/en/pdf-to-images"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://pdffixer.online/de/pdf-to-images"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://pdffixer.online/pdf-to-images"/>
+  </url>
+  <url>
+    <loc>https://pdffixer.online/remove-pages</loc>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://pdffixer.online/remove-pages"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pdffixer.online/en/remove-pages"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://pdffixer.online/de/remove-pages"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://pdffixer.online/remove-pages"/>
+  </url>
+  <url>
+    <loc>https://pdffixer.online/en/remove-pages</loc>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://pdffixer.online/remove-pages"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pdffixer.online/en/remove-pages"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://pdffixer.online/de/remove-pages"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://pdffixer.online/remove-pages"/>
+  </url>
+  <url>
+    <loc>https://pdffixer.online/de/remove-pages</loc>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://pdffixer.online/remove-pages"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pdffixer.online/en/remove-pages"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://pdffixer.online/de/remove-pages"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://pdffixer.online/remove-pages"/>
+  </url>
+  <url>
+    <loc>https://pdffixer.online/extract-pages</loc>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://pdffixer.online/extract-pages"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pdffixer.online/en/extract-pages"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://pdffixer.online/de/extract-pages"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://pdffixer.online/extract-pages"/>
+  </url>
+  <url>
+    <loc>https://pdffixer.online/en/extract-pages</loc>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://pdffixer.online/extract-pages"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pdffixer.online/en/extract-pages"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://pdffixer.online/de/extract-pages"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://pdffixer.online/extract-pages"/>
+  </url>
+  <url>
+    <loc>https://pdffixer.online/de/extract-pages</loc>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://pdffixer.online/extract-pages"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pdffixer.online/en/extract-pages"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://pdffixer.online/de/extract-pages"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://pdffixer.online/extract-pages"/>
+  </url>
+  <url>
+    <loc>https://pdffixer.online/compress-pdf</loc>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://pdffixer.online/compress-pdf"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pdffixer.online/en/compress-pdf"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://pdffixer.online/de/compress-pdf"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://pdffixer.online/compress-pdf"/>
+  </url>
+  <url>
+    <loc>https://pdffixer.online/en/compress-pdf</loc>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://pdffixer.online/compress-pdf"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pdffixer.online/en/compress-pdf"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://pdffixer.online/de/compress-pdf"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://pdffixer.online/compress-pdf"/>
+  </url>
+  <url>
+    <loc>https://pdffixer.online/de/compress-pdf</loc>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://pdffixer.online/compress-pdf"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pdffixer.online/en/compress-pdf"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://pdffixer.online/de/compress-pdf"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://pdffixer.online/compress-pdf"/>
+  </url>
+  <url>
+    <loc>https://pdffixer.online/sign-pdf</loc>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://pdffixer.online/sign-pdf"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pdffixer.online/en/sign-pdf"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://pdffixer.online/de/sign-pdf"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://pdffixer.online/sign-pdf"/>
+  </url>
+  <url>
+    <loc>https://pdffixer.online/en/sign-pdf</loc>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://pdffixer.online/sign-pdf"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pdffixer.online/en/sign-pdf"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://pdffixer.online/de/sign-pdf"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://pdffixer.online/sign-pdf"/>
+  </url>
+  <url>
+    <loc>https://pdffixer.online/de/sign-pdf</loc>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://pdffixer.online/sign-pdf"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pdffixer.online/en/sign-pdf"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://pdffixer.online/de/sign-pdf"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://pdffixer.online/sign-pdf"/>
+  </url>
+  <url>
+    <loc>https://pdffixer.online/rotate-pdf</loc>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://pdffixer.online/rotate-pdf"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pdffixer.online/en/rotate-pdf"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://pdffixer.online/de/rotate-pdf"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://pdffixer.online/rotate-pdf"/>
+  </url>
+  <url>
+    <loc>https://pdffixer.online/en/rotate-pdf</loc>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://pdffixer.online/rotate-pdf"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pdffixer.online/en/rotate-pdf"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://pdffixer.online/de/rotate-pdf"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://pdffixer.online/rotate-pdf"/>
+  </url>
+  <url>
+    <loc>https://pdffixer.online/de/rotate-pdf</loc>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://pdffixer.online/rotate-pdf"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pdffixer.online/en/rotate-pdf"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://pdffixer.online/de/rotate-pdf"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://pdffixer.online/rotate-pdf"/>
+  </url>
+  <url>
+    <loc>https://pdffixer.online/page-numbers</loc>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://pdffixer.online/page-numbers"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pdffixer.online/en/page-numbers"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://pdffixer.online/de/page-numbers"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://pdffixer.online/page-numbers"/>
+  </url>
+  <url>
+    <loc>https://pdffixer.online/en/page-numbers</loc>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://pdffixer.online/page-numbers"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pdffixer.online/en/page-numbers"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://pdffixer.online/de/page-numbers"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://pdffixer.online/page-numbers"/>
+  </url>
+  <url>
+    <loc>https://pdffixer.online/de/page-numbers</loc>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://pdffixer.online/page-numbers"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pdffixer.online/en/page-numbers"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://pdffixer.online/de/page-numbers"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://pdffixer.online/page-numbers"/>
+  </url>
+  <url>
+    <loc>https://pdffixer.online/watermark-pdf</loc>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://pdffixer.online/watermark-pdf"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pdffixer.online/en/watermark-pdf"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://pdffixer.online/de/watermark-pdf"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://pdffixer.online/watermark-pdf"/>
+  </url>
+  <url>
+    <loc>https://pdffixer.online/en/watermark-pdf</loc>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://pdffixer.online/watermark-pdf"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pdffixer.online/en/watermark-pdf"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://pdffixer.online/de/watermark-pdf"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://pdffixer.online/watermark-pdf"/>
+  </url>
+  <url>
+    <loc>https://pdffixer.online/de/watermark-pdf</loc>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://pdffixer.online/watermark-pdf"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pdffixer.online/en/watermark-pdf"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://pdffixer.online/de/watermark-pdf"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://pdffixer.online/watermark-pdf"/>
+  </url>
+  <url>
+    <loc>https://pdffixer.online/redact-pdf</loc>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://pdffixer.online/redact-pdf"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pdffixer.online/en/redact-pdf"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://pdffixer.online/de/redact-pdf"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://pdffixer.online/redact-pdf"/>
+  </url>
+  <url>
+    <loc>https://pdffixer.online/en/redact-pdf</loc>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://pdffixer.online/redact-pdf"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pdffixer.online/en/redact-pdf"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://pdffixer.online/de/redact-pdf"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://pdffixer.online/redact-pdf"/>
+  </url>
+  <url>
+    <loc>https://pdffixer.online/de/redact-pdf</loc>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://pdffixer.online/redact-pdf"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pdffixer.online/en/redact-pdf"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://pdffixer.online/de/redact-pdf"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://pdffixer.online/redact-pdf"/>
+  </url>
+  <url>
+    <loc>https://pdffixer.online/crop-pdf</loc>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://pdffixer.online/crop-pdf"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pdffixer.online/en/crop-pdf"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://pdffixer.online/de/crop-pdf"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://pdffixer.online/crop-pdf"/>
+  </url>
+  <url>
+    <loc>https://pdffixer.online/en/crop-pdf</loc>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://pdffixer.online/crop-pdf"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pdffixer.online/en/crop-pdf"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://pdffixer.online/de/crop-pdf"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://pdffixer.online/crop-pdf"/>
+  </url>
+  <url>
+    <loc>https://pdffixer.online/de/crop-pdf</loc>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://pdffixer.online/crop-pdf"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pdffixer.online/en/crop-pdf"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://pdffixer.online/de/crop-pdf"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://pdffixer.online/crop-pdf"/>
+  </url>
+  <url>
+    <loc>https://pdffixer.online/reorder-pages</loc>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://pdffixer.online/reorder-pages"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pdffixer.online/en/reorder-pages"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://pdffixer.online/de/reorder-pages"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://pdffixer.online/reorder-pages"/>
+  </url>
+  <url>
+    <loc>https://pdffixer.online/en/reorder-pages</loc>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://pdffixer.online/reorder-pages"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pdffixer.online/en/reorder-pages"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://pdffixer.online/de/reorder-pages"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://pdffixer.online/reorder-pages"/>
+  </url>
+  <url>
+    <loc>https://pdffixer.online/de/reorder-pages</loc>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://pdffixer.online/reorder-pages"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pdffixer.online/en/reorder-pages"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://pdffixer.online/de/reorder-pages"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://pdffixer.online/reorder-pages"/>
+  </url>
+  <url>
+    <loc>https://pdffixer.online/prepare-submission</loc>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://pdffixer.online/prepare-submission"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pdffixer.online/en/prepare-submission"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://pdffixer.online/de/prepare-submission"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://pdffixer.online/prepare-submission"/>
+  </url>
+  <url>
+    <loc>https://pdffixer.online/en/prepare-submission</loc>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://pdffixer.online/prepare-submission"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pdffixer.online/en/prepare-submission"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://pdffixer.online/de/prepare-submission"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://pdffixer.online/prepare-submission"/>
+  </url>
+  <url>
+    <loc>https://pdffixer.online/de/prepare-submission</loc>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://pdffixer.online/prepare-submission"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://pdffixer.online/en/prepare-submission"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://pdffixer.online/de/prepare-submission"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://pdffixer.online/prepare-submission"/>
+  </url>
+</urlset>
