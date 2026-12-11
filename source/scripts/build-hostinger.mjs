@@ -2,10 +2,14 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createHash } from "node:crypto";
+import { prerender } from "./prerender.mjs";
 
 const source = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const repository = path.resolve(source, "..");
 const dist = path.join(source, "dist");
+const siteUrl = (process.env.SITE_URL || "https://pdffixer.online").replace(/\/+$/, "");
+const pagesWritten = await prerender(dist, siteUrl);
+console.log(`Prerendered ${pagesWritten.length} pages for ${siteUrl}`);
 const assets = await fs.readdir(path.join(dist, "assets"));
 const id = createHash("sha256").update(await fs.readFile(path.join(dist, "index.html"))).digest("hex").slice(0, 12);
 const precache = ["/", "/index.html", "/manifest.webmanifest", "/favicon.svg", ...assets.map(file => "/assets/" + file)];

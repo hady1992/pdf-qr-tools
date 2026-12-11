@@ -5,6 +5,7 @@ import "./style.css";
 import "./workspace.css";
 
 import { pdfToolRoutes, toolCategories, toolsData } from "./toolsData.ts";
+import { toolContent } from "./toolContent.js";
 
 let pdfjsLib;
 let PDFDocument;
@@ -176,14 +177,24 @@ const t = (key) => translations[appState.lang]?.[key] ?? translations.en[key] ??
 const app = document.querySelector("#app");
 if ("scrollRestoration" in history) history.scrollRestoration = "manual";
 
-function getRouteFromLocation() {
-  const route = (location.hash.replace(/^#\/?/, "") || location.pathname.replace(/^\/+|\/+$/g, "") || "home");
+function routeFromPath(value) {
+  const route = String(value).replace(/^#?\/+|\/+$/g, "").replace(/\.html$/i, "").toLowerCase() || "home";
   const valid = ["home", "tools", "editor", "privacy", "contact", ...pdfToolRoutes];
-  return valid.includes(route) ? route : "tools";
+  return valid.includes(route) ? route : null;
+}
+
+function getRouteFromLocation() {
+  // Old links used "#/route"; they are still accepted and rewritten to clean paths on load.
+  const legacy = location.hash.startsWith("#/") ? routeFromPath(location.hash.slice(1)) : null;
+  return legacy || routeFromPath(location.pathname) || "tools";
+}
+
+function routePath(route) {
+  return route === "home" ? "/" : `/${route}`;
 }
 
 function routeLink(route, label, className = "") {
-  return `<a href="#/${route}" class="${className}">${label}</a>`;
+  return `<a href="${routePath(route)}" class="${className}">${label}</a>`;
 }
 
 function adSlot(slotKey, label = "Google AdSense", shape = "wide") {
@@ -316,7 +327,7 @@ function stepCard(number, titleKey, copyKey) {
 }
 
 function futurePill(key) {
-  return `<a href="#/editor" class="future-pill available">${icon("check", 15)} ${t(key)} <span class="soon">${t("soon")}</span></a>`;
+  return `<a href="/editor" class="future-pill available">${icon("check", 15)} ${t(key)} <span class="soon">${t("soon")}</span></a>`;
 }
 
 function localText(value) {
@@ -376,7 +387,7 @@ function renderToolCards(tools) {
 }
 
 function toolCardTemplate(tool) {
-  return `<a class="tool-data-card" data-category="${tool.category}" href="#/${tool.route}"><div class="tool-data-icon">${icon(tool.icon || "file", 29, 1.8)}</div><h3>${localText(tool.title)}</h3><p>${localText(tool.description)}</p><span class="tool-card-arrow" aria-hidden="true">${icon("arrowRight", 18)}</span></a>`;
+  return `<a class="tool-data-card" data-category="${tool.category}" href="${routePath(tool.route)}"><div class="tool-data-icon">${icon(tool.icon || "file", 29, 1.8)}</div><h3>${localText(tool.title)}</h3><p>${localText(tool.description)}</p><span class="tool-card-arrow" aria-hidden="true">${icon("arrowRight", 18)}</span></a>`;
 }
 
 function toolsTemplate() {
@@ -413,7 +424,6 @@ function pdfToolTemplate() {
           <div class="pdf-tool-result" id="pdfToolResult" hidden></div>
         </section>
         <aside class="pdf-tool-side">
-          <div class="privacy-callout small">${icon("shield", 22)}<span>${t("clientPrivacyNotice")}</span></div>
           ${toolSeoTemplate(tool)}
           ${adSlot("editorBottom", "AdSense Placeholder", "box")}
         </aside>
@@ -576,20 +586,18 @@ function pdfToolOptionsTemplate(route) {
 
 function toolSeoTemplate(tool) {
   const related = toolsData.filter((item) => item.category === tool.category && item.id !== tool.id).slice(0, 4);
+  const content = toolContent[tool.route];
+  const steps = content ? localText(content.steps) : [];
+  const faq = content ? localText(content.faq) : [];
   return `
-    <div class="tool-seo-card">
+    ${steps.length ? `<div class="tool-seo-card">
       <h2>${t("howToolWorks")}</h2>
-      <ol>
-        <li>${appState.lang === "de" ? "Datei auswählen oder per Drag & Drop ablegen." : appState.lang === "en" ? "Choose a file or drop it into the upload area." : "اختر ملفاً أو اسحبه إلى منطقة الرفع."}</li>
-        <li>${appState.lang === "de" ? "Optionen prüfen und Verarbeitung starten." : appState.lang === "en" ? "Review options and start processing." : "راجع الخيارات ثم ابدأ المعالجة."}</li>
-        <li>${appState.lang === "de" ? "Ergebnis herunterladen und prüfen." : appState.lang === "en" ? "Download and verify the result." : "حمّل النتيجة وافحصها."}</li>
-      </ol>
-    </div>
-    <div class="tool-seo-card">
+      <ol>${steps.map((step) => `<li>${escapeHtml(step)}</li>`).join("")}</ol>
+    </div>` : ""}
+    ${faq.length ? `<div class="tool-seo-card">
       <h2>${t("faq")}</h2>
-      <details open><summary>${t("clientPrivacyNotice")}</summary><p>${t("clientPrivacyNotice")}</p></details>
-      <details><summary>${t("qualityMayChange")}</summary><p>${t("qualityMayChange")}</p></details>
-    </div>
+      ${faq.map((item, index) => `<details${index === 0 ? " open" : ""}><summary>${escapeHtml(item.q)}</summary><p>${escapeHtml(item.a)}</p></details>`).join("")}
+    </div>` : ""}
     <div class="tool-seo-card">
       <h2>${t("similarTools")}</h2>
       <div class="mini-tool-links">${related.map((item) => routeLink(item.route, localText(item.title), "mini-tool-link")).join("")}</div>
@@ -2979,14 +2987,44 @@ function showToast(message, isError = false) {
   toastTimer = setTimeout(() => toast.classList.remove("visible"), 3200);
 }
 
-window.addEventListener("hashchange", async () => {
-  if (pdfToolState.busy) { history.replaceState(null, "", `#/${appState.route}`); return; }
+async function navigateTo(route, { push = true } = {}) {
+  if (pdfToolState.busy) {
+    if (!push) history.pushState(null, "", routePath(appState.route));
+    return;
+  }
+  if (push) history.pushState(null, "", routePath(route));
   saveCurrentPageState();
   disposeFabricCanvas();
   clearPdfToolState();
-  appState.route = getRouteFromLocation();
+  appState.route = route;
   await renderApp();
+}
+
+document.addEventListener("click", (event) => {
+  if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  const link = event.target.closest?.("a[href]");
+  if (!link || link.target || link.hasAttribute("download")) return;
+  const url = new URL(link.href, location.href);
+  if (url.origin !== location.origin || url.search) return;
+  const route = routeFromPath(url.pathname);
+  if (!route) return;
+  event.preventDefault();
+  if (route === appState.route) { scrollToTopImmediate(); return; }
+  navigateTo(route);
 });
+
+window.addEventListener("popstate", () => {
+  navigateTo(getRouteFromLocation(), { push: false });
+});
+
+window.addEventListener("hashchange", () => {
+  if (!location.hash.startsWith("#/")) return;
+  const route = getRouteFromLocation();
+  history.replaceState(null, "", routePath(route));
+  navigateTo(route, { push: false });
+});
+
+if (location.hash.startsWith("#/")) history.replaceState(null, "", routePath(appState.route));
 
 window.addEventListener("keydown", (event) => {
   if (appState.route !== "editor" || !editorState.canvas) return;
