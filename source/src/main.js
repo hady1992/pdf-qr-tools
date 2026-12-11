@@ -7,6 +7,11 @@ import "./workspace.css";
 import { pdfToolRoutes, toolCategories, toolsData } from "./toolsData.ts";
 import { toolContent } from "./toolContent.js";
 import { jpegOrientation, targetSize } from "./imageUtils.js";
+import { EDITOR_FONTS, fontFamilyStack, fontKeyFromFamily, hasArabic, loadEditorFont, registerEditorFonts } from "./editorFonts.js";
+
+/** Editor pixels per PDF point: pages are laid out at this scale before zooming. */
+const EDITOR_SCALE = 1.35;
+let fabricCache;
 
 let pdfjsLib;
 let PDFDocument;
@@ -48,6 +53,29 @@ async function ensurePdfLibraries() {
   pdfjsLib.GlobalWorkerOptions.workerSrc = workerModule.default;
   ({ PDFDocument, StandardFonts, degrees, rgb } = pdfLibModule);
   ({ Canvas, Circle, Group, IText, Line, PencilBrush, Rect, StaticCanvas, Triangle } = fabricModule);
+  fabricCache = fabricModule.cache;
+  registerEditorFonts();
+  // A font that finishes loading after text was measured changes its widths: measure again.
+  document.fonts.addEventListener("loadingdone", remeasureEditorText);
+}
+
+function remeasureEditorText() {
+  const canvas = editorState.canvas;
+  if (!canvas) return;
+  fabricCache?.clearFontCache();
+  canvas.getObjects().forEach((object) => {
+    if (typeof object.initDimensions !== "function") return;
+    object.initDimensions();
+    object.setCoords();
+  });
+  canvas.requestRenderAll();
+}
+
+const ptToPx = (pt) => pt * EDITOR_SCALE;
+const pxToPt = (px) => Math.round((px / EDITOR_SCALE) * 10) / 10;
+function textFamily() {
+  editorState.text.family ||= appState.lang === "ar" ? "cairo" : "arimo";
+  return editorState.text.family;
 }
 
 const iconPaths = {
@@ -154,9 +182,10 @@ const editorState = {
   isErasing: false,
   eraseChanged: false,
   clipboardObject: null,
+  pageRaster: null,
   text: {
-    family: "Arial",
-    size: 28,
+    family: null, // font key from EDITOR_FONTS; chosen by site language on first use
+    size: 16, // points
     color: "#153232",
     align: "left",
   },
@@ -1597,12 +1626,10 @@ function propertiesPanelTemplate() {
         <div class="property-title">${t("textSettings")}</div>
         <div class="field"><label for="fontFamily">${t("fontFamily")}</label>
           <select id="fontFamily">
-            ${["Arial", "Tahoma", "Georgia", "Courier New", "Times New Roman"]
-              .map((font) => `<option ${editorState.text.family === font ? "selected" : ""}>${font}</option>`)
-              .join("")}
+            ${EDITOR_FONTS.map((font) => `<option value="${font.key}" ${textFamily() === font.key ? "selected" : ""}>${font.label}</option>`).join("")}
           </select>
         </div>
-        <div class="field"><label for="fontSize">${t("fontSize")}</label><input id="fontSize" type="number" min="8" max="160" value="${editorState.text.size}"></div>
+        <div class="field"><label for="fontSize">${t("fontSize")} (pt)</label><input id="fontSize" type="number" min="4" max="144" step="0.5" value="${editorState.text.size}"></div>
         <div class="field"><label>${t("textColor")}</label><div class="color-control"><input id="textColor" type="color" value="${editorState.text.color}"><span id="textColorValue">${editorState.text.color}</span></div></div>
         <div class="field"><label>${t("alignment")}</label>
           <div class="alignment-group">
@@ -1617,7 +1644,7 @@ function propertiesPanelTemplate() {
         <div class="field"><label>${t("penColor")}</label><div class="color-control"><input id="penColor" type="color" value="${editorState.pen.color}"><span id="penColorValue">${editorState.pen.color}</span></div></div>
         <div class="field"><label for="penWidth">${t("penWidth")} · <span id="penWidthValue">${editorState.pen.width}px</span></label><input id="penWidth" type="range" min="1" max="28" value="${editorState.pen.width}"></div>
         <div class="field"><label>${t("highlightColor")}</label><div class="color-control"><input id="highlightColor" type="color" value="${editorState.pen.highlightColor}"><span id="highlightColorValue">${editorState.pen.highlightColor}</span></div></div>
-        <div class="field"><label for="eraserWidth">${t("eraserSize")} آ· <span id="eraserWidthValue">${editorState.pen.eraserWidth}px</span></label><input id="eraserWidth" type="range" min="8" max="90" value="${editorState.pen.eraserWidth}"></div>
+        <div class="field"><label for="eraserWidth">${t("eraserSize")} · <span id="eraserWidthValue">${editorState.pen.eraserWidth}px</span></label><input id="eraserWidth" type="range" min="8" max="90" value="${editorState.pen.eraserWidth}"></div>
       </div>
       <div class="property-section">
         <div class="property-title">${t("objectSettings")}</div>
@@ -1921,13 +1948,18 @@ function bindPropertyEvents() {
   const objectColor = document.querySelector("#objectColor");
   const objectOpacity = document.querySelector("#objectOpacity");
 
-  fontFamily?.addEventListener("change", () => {
+  fontFamily?.addEventListener("change", async () => {
     editorState.text.family = fontFamily.value;
-    updateSelectedText({ fontFamily: fontFamily.value });
+    const stack = fontFamilyStack(fontFamily.value);
+    const active = editorState.canvas?.getActiveObject();
+    await loadEditorFont(stack, { weight: active?.fontWeight, style: active?.fontStyle, text: active?.text });
+    fabricCache?.clearFontCache();
+    updateSelectedText({ fontFamily: stack });
   });
   fontSize?.addEventListener("change", () => {
-    editorState.text.size = Math.max(8, Math.min(160, Number(fontSize.value) || 28));
-    updateSelectedText({ fontSize: editorState.text.size });
+    editorState.text.size = Math.max(4, Math.min(144, Number(fontSize.value) || 16));
+    fontSize.value = editorState.text.size;
+    updateSelectedText({ fontSize: ptToPx(editorState.text.size) });
   });
   textColor?.addEventListener("input", () => {
     editorState.text.color = textColor.value;
@@ -2010,6 +2042,7 @@ async function loadSamplePdf() {
 
 async function loadPdfBytes(bytes, fileName, preferredPage = 1) {
   await ensurePdfLibraries();
+  await loadEditorFont(fontFamilyStack(textFamily()), { text: "Aa أب 1" });
   const assetBase = new URL("./", document.baseURI);
   const loadingTask = pdfjsLib.getDocument({
     data: bytes.slice(),
@@ -2051,7 +2084,7 @@ async function renderCurrentPage() {
   try {
     disposeFabricCanvas();
     const page = await editorState.pdf.getPage(editorState.currentPage);
-    const viewport = page.getViewport({ scale: 1.35 });
+    const viewport = page.getViewport({ scale: EDITOR_SCALE });
     editorState.baseWidth = viewport.width;
     editorState.baseHeight = viewport.height;
 
@@ -2077,21 +2110,40 @@ async function renderCurrentPage() {
     pageImage.style.height = `${viewport.height}px`;
     pageImage.src = editorState.pageImageUrl;
     await waitForImage(pageImage);
-    renderCanvas.width = 1;
-    renderCanvas.height = 1;
+    // Kept to read the real background and text colours when existing text is replaced.
+    editorState.pageRaster = { canvas: renderCanvas, ratio: renderRatio };
     const textContent = await page.getTextContent();
+    const fontInfo = (name) => {
+      try {
+        const font = page.commonObjs.has(name) ? page.commonObjs.get(name) : null;
+        const family = textContent.styles?.[name]?.fontFamily || "";
+        const realName = font?.name || "";
+        return {
+          bold: Boolean(font?.bold || font?.black) || /bold|black|heavy|semibold|demi/i.test(realName),
+          italic: Boolean(font?.italic) || /italic|oblique/i.test(realName),
+          serif: Boolean(font?.isSerifFont) || family === "serif" || /times|serif|georgia|garamond|naskh|amiri|minion/i.test(realName),
+          mono: Boolean(font?.isMonospace) || family === "monospace" || /courier|mono/i.test(realName),
+        };
+      } catch {
+        return { bold: false, italic: false, serif: false, mono: false };
+      }
+    };
     editorState.textItems = textContent.items
       .filter((item) => item.str?.trim())
       .map((item) => {
         const transform = pdfjsLib.Util.transform(viewport.transform, item.transform);
-        const fontSize = Math.max(8, Math.hypot(transform[2], transform[3]));
+        const fontSize = Math.max(4, Math.hypot(transform[2], transform[3]));
         return {
           text: item.str,
           x: transform[4],
           y: transform[5] - fontSize,
-          width: Math.max(item.width * viewport.scale, fontSize),
+          baseline: transform[5],
+          width: Math.max(item.width * viewport.scale, fontSize * 0.3),
           height: Math.max(item.height * viewport.scale, fontSize),
           fontSize,
+          dir: item.dir,
+          font: fontInfo(item.fontName),
+          upright: Math.abs(transform[1]) < 0.01 && Math.abs(transform[2]) < 0.01,
         };
       });
 
@@ -2136,7 +2188,11 @@ function bindFabricEvents() {
   const canvas = editorState.canvas;
   if (!canvas) return;
   canvas.on("object:modified", recordHistory);
-  canvas.on("path:created", recordHistory);
+  canvas.on("path:created", (event) => {
+    // Highlighter ink darkens like a real marker instead of washing out the text below.
+    if (editorState.activeTool === "highlight") event.path?.set({ globalCompositeOperation: "multiply" });
+    recordHistory();
+  });
   canvas.on("text:changed", recordHistory);
   canvas.on("selection:created", syncSelectionControls);
   canvas.on("selection:updated", syncSelectionControls);
@@ -2203,6 +2259,10 @@ function disposeFabricCanvas() {
   if (editorState.pageImageUrl) {
     URL.revokeObjectURL(editorState.pageImageUrl);
     editorState.pageImageUrl = "";
+  }
+  if (editorState.pageRaster) {
+    editorState.pageRaster.canvas.width = editorState.pageRaster.canvas.height = 1;
+    editorState.pageRaster = null;
   }
 }
 
@@ -2272,46 +2332,116 @@ function editExistingTextAt(x, y) {
   if (!canvas) return;
 
   const maskId = `mask-${Date.now()}-${Math.round(Math.random() * 100000)}`;
+  // Cover exactly the old glyphs (ascenders to descenders) in the page's own background colour.
+  const fontSize = group.fontSize;
+  const coverTop = group.baseline - fontSize * 0.98;
+  const coverBottom = group.baseline + fontSize * 0.27;
+  const cover = { left: group.x - 1.5, top: coverTop, width: group.width + 3, height: coverBottom - coverTop };
+  const colors = samplePageColors(cover);
   const mask = new Rect({
-    left: Math.max(0, group.x - 3),
-    top: Math.max(0, group.y - 3),
-    width: group.width + 8,
-    height: group.height + 8,
-    fill: "#ffffff",
-    stroke: "rgba(13, 124, 115, 0.12)",
-    strokeWidth: 1,
+    ...cover,
+    fill: colors.background,
+    strokeWidth: 0,
     selectable: false,
     evented: false,
     hoverCursor: "default",
+    objectCaching: false,
   });
   mask.replacementMaskId = maskId;
 
+  const fontKey = group.arabic ? (group.font.serif ? "naskh" : "cairo") : group.font.mono ? "cousine" : group.font.serif ? "tinos" : "arimo";
   const object = new IText(group.text, {
     left: group.x,
-    top: group.y,
-    fontFamily: editorState.text.family,
-    fontSize: group.fontSize,
-    fill: editorState.text.color,
-    backgroundColor: "#ffffff",
-    width: Math.max(group.width, 120),
+    top: 0,
+    fontFamily: fontFamilyStack(fontKey),
+    fontWeight: group.font.bold ? "bold" : "normal",
+    fontStyle: group.font.italic ? "italic" : "normal",
+    fontSize,
+    fill: colors.text,
     padding: 3,
     cornerColor: "#0d7c73",
     borderColor: "#0d7c73",
     cornerStyle: "circle",
     transparentCorners: false,
+    objectCaching: false,
   });
+  // Put the new baseline exactly on the old one.
+  object.set("top", group.baseline - object.getHeightOfLineImpl(0) * (1 - object._fontSizeFraction));
   object.replacementMaskId = maskId;
   canvas.add(mask);
   canvas.add(object);
   canvas.setActiveObject(object);
   object.enterEditing();
   const selection = expandSelectionToWord(group.text, group.selectionStart, group.selectionEnd);
-  object.selectionStart = selection.start;
-  object.selectionEnd = selection.end;
-  canvas.requestRenderAll();
+  const selectWord = () => {
+    if (!object.isEditing) return;
+    object.selectionStart = selection.start;
+    object.selectionEnd = selection.end;
+    object._updateTextarea?.();
+    canvas.requestRenderAll();
+  };
+  selectWord();
+  // The click that opened the editor ends with a mouse-up that would move the cursor; select the word after it.
+  canvas.once("mouse:up", () => setTimeout(selectWord, 0));
   editorState.activeTool = "select";
   document.querySelectorAll("[data-tool]").forEach((button) => button.classList.toggle("active", button.dataset.tool === "select"));
+  syncSelectionControls();
   recordHistory();
+  loadEditorFont(object.fontFamily, { weight: object.fontWeight, style: object.fontStyle, text: group.text });
+}
+
+/** Reads the background and text colours of an area of the rendered page. */
+function samplePageColors(area) {
+  const fallback = { background: "#ffffff", text: "#111111" };
+  const raster = editorState.pageRaster;
+  if (!raster) return fallback;
+  const r = raster.ratio;
+  const x = Math.max(0, Math.floor((area.left - 3) * r));
+  const y = Math.max(0, Math.floor((area.top - 3) * r));
+  const w = Math.min(raster.canvas.width - x, Math.ceil((area.width + 6) * r));
+  const h = Math.min(raster.canvas.height - y, Math.ceil((area.height + 6) * r));
+  if (w < 3 || h < 3) return fallback;
+  const data = raster.canvas.getContext("2d").getImageData(x, y, w, h).data;
+  const ring = 3 * r;
+  const counts = new Map();
+  const pixel = (i) => [data[i], data[i + 1], data[i + 2]];
+  const key = ([red, green, blue]) => ((red >> 4) << 8) | ((green >> 4) << 4) | (blue >> 4);
+  const add = (map, color) => {
+    const k = key(color);
+    const entry = map.get(k) || { n: 0, r: 0, g: 0, b: 0 };
+    entry.n++; entry.r += color[0]; entry.g += color[1]; entry.b += color[2];
+    map.set(k, entry);
+  };
+  for (let py = 0; py < h; py++) {
+    for (let px = 0; px < w; px++) {
+      if (px >= ring && px < w - ring && py >= ring && py < h - ring) continue;
+      add(counts, pixel((py * w + px) * 4));
+    }
+  }
+  const top = (map) => [...map.values()].sort((a, b) => b.n - a.n)[0];
+  const bg = top(counts);
+  if (!bg) return fallback;
+  const background = [bg.r / bg.n, bg.g / bg.n, bg.b / bg.n];
+  const distance = (c) => Math.hypot(c[0] - background[0], c[1] - background[1], c[2] - background[2]);
+  // The text colour is the most common colour inside the box that clearly differs from the background.
+  const ink = new Map();
+  let farthest = 0;
+  for (let py = 1; py < h - 1; py++) {
+    for (let px = 1; px < w - 1; px++) {
+      const color = pixel((py * w + px) * 4);
+      farthest = Math.max(farthest, distance(color));
+    }
+  }
+  for (let py = 1; py < h - 1; py++) {
+    for (let px = 1; px < w - 1; px++) {
+      const color = pixel((py * w + px) * 4);
+      if (distance(color) > Math.max(60, farthest * 0.7)) add(ink, color);
+    }
+  }
+  const hex = (c) => `#${c.map((v) => Math.round(v).toString(16).padStart(2, "0")).join("")}`;
+  const text = top(ink);
+  const luminance = (0.299 * background[0] + 0.587 * background[1] + 0.114 * background[2]) / 255;
+  return { background: hex(background), text: text ? hex([text.r / text.n, text.g / text.n, text.b / text.n]) : luminance > 0.5 ? "#111111" : "#ffffff" };
 }
 
 function getEditableTextGroupAt(x, y) {
@@ -2323,28 +2453,31 @@ function getEditableTextGroupAt(x, y) {
     .filter((item) => Math.abs(item.y + item.height / 2 - hitCenterY) <= lineTolerance)
     .sort((a, b) => a.x - b.x);
   const hitIndex = lineItems.indexOf(hit);
-  if (hitIndex < 0) return itemToEditableGroup(hit);
+  if (hitIndex < 0) return textItemsToEditableGroup([hit], hit, x);
 
   const gapLimit = Math.max(42, hit.fontSize * 2.8);
+  // Neighbours join the edit only when they look the same (weight, slant, size), so a bold
+  // word in a regular sentence keeps its own style.
+  const sameStyle = (item) => item.font?.bold === hit.font?.bold && item.font?.italic === hit.font?.italic && Math.abs(item.fontSize - hit.fontSize) < 0.5;
   let startIndex = hitIndex;
   let endIndex = hitIndex;
   for (let index = hitIndex - 1; index >= 0; index -= 1) {
     const previous = lineItems[index];
     const current = lineItems[index + 1];
     const gap = current.x - (previous.x + previous.width);
-    if (gap > gapLimit) break;
+    if (gap > gapLimit || !sameStyle(previous)) break;
     startIndex = index;
   }
   for (let index = hitIndex + 1; index < lineItems.length; index += 1) {
     const previous = lineItems[index - 1];
     const current = lineItems[index];
     const gap = current.x - (previous.x + previous.width);
-    if (gap > gapLimit) break;
+    if (gap > gapLimit || !sameStyle(current)) break;
     endIndex = index;
   }
 
   const groupItems = lineItems.slice(startIndex, endIndex + 1);
-  return textItemsToEditableGroup(groupItems, hit);
+  return textItemsToEditableGroup(groupItems, hit, x);
 }
 
 function findPdfTextItemAt(x, y) {
@@ -2373,21 +2506,27 @@ function findPdfTextItemAt(x, y) {
   return closest;
 }
 
-function itemToEditableGroup(item) {
-  return {
-    text: item.text,
-    x: item.x,
-    y: item.y,
-    width: item.width,
-    height: item.height,
-    fontSize: item.fontSize,
-    selectionStart: 0,
-    selectionEnd: item.text.length,
-  };
+let measureContext;
+/** Index of the character at clickX inside a text item, measured with a matching font. */
+function charIndexAt(item, clickX) {
+  const text = item.text;
+  let ratio = Math.max(0, Math.min(1, (clickX - item.x) / (item.width || 1)));
+  if (item.dir === "rtl") ratio = 1 - ratio;
+  measureContext ||= document.createElement("canvas").getContext("2d");
+  const key = hasArabic(text) ? (item.font?.serif ? "naskh" : "cairo") : item.font?.mono ? "cousine" : item.font?.serif ? "tinos" : "arimo";
+  measureContext.font = `${item.font?.italic ? "italic " : ""}${item.font?.bold ? "bold " : ""}${item.fontSize}px ${fontFamilyStack(key)}`;
+  const total = measureContext.measureText(text).width || 1;
+  for (let index = 1; index <= text.length; index++) {
+    if (ratio <= measureContext.measureText(text.slice(0, index)).width / total) return index - 1; // the character under the pointer
+  }
+  return Math.max(0, text.length - 1);
 }
 
-function textItemsToEditableGroup(items, hit) {
+function textItemsToEditableGroup(items, hit, clickX = hit.x) {
   if (!items.length) return null;
+  // Items are sorted left to right; right-to-left lines read the other way.
+  const rtl = items.filter((item) => item.dir === "rtl").length > items.length / 2;
+  const ordered = rtl ? [...items].reverse() : items;
   let text = "";
   let selectionStart = 0;
   let selectionEnd = 0;
@@ -2397,28 +2536,32 @@ function textItemsToEditableGroup(items, hit) {
   const maxY = Math.max(...items.map((item) => item.y + item.height));
   const fontSize = Math.max(8, Math.round(items.reduce((sum, item) => sum + item.fontSize, 0) / items.length));
 
-  items.forEach((item, index) => {
+  ordered.forEach((item, index) => {
     if (index > 0) {
-      const previous = items[index - 1];
-      const gap = item.x - (previous.x + previous.width);
+      const previous = ordered[index - 1];
+      const gap = rtl ? previous.x - (item.x + item.width) : item.x - (previous.x + previous.width);
       if (shouldInsertSpace(previous, item, gap)) text += " ";
     }
     const start = text.length;
     text += item.text;
     const end = text.length;
     if (item === hit) {
-      selectionStart = start;
-      selectionEnd = end;
+      // The character under the pointer, so only the clicked word gets selected.
+      selectionStart = selectionEnd = start + charIndexAt(hit, clickX);
     }
   });
 
+  const main = items.reduce((best, item) => (item.text.length > best.text.length ? item : best), hit);
   return {
     text,
     x: minX,
     y: minY,
-    width: Math.max(maxX - minX, 80),
+    width: maxX - minX,
     height: Math.max(maxY - minY, fontSize),
-    fontSize,
+    fontSize: hit.fontSize,
+    baseline: hit.baseline,
+    font: main.font,
+    arabic: hasArabic(text),
     selectionStart,
     selectionEnd,
   };
@@ -2500,8 +2643,8 @@ function addText(x = editorState.baseWidth / 2 - 90, y = editorState.baseHeight 
   const object = new IText("", {
     left: safeX,
     top: safeY,
-    fontFamily: editorState.text.family,
-    fontSize: editorState.text.size,
+    fontFamily: fontFamilyStack(textFamily()),
+    fontSize: ptToPx(editorState.text.size),
     fill: editorState.text.color,
     textAlign: editorState.text.align,
     opacity: 1,
@@ -2602,8 +2745,8 @@ function syncSelectionControls() {
     setText("#objectColorValue", color);
   }
   if (object.type === "i-text") {
-    setValue("#fontFamily", object.fontFamily || editorState.text.family);
-    setValue("#fontSize", Math.round(object.fontSize || editorState.text.size));
+    setValue("#fontFamily", fontKeyFromFamily(object.fontFamily));
+    setValue("#fontSize", object.fontSize ? pxToPt(object.fontSize) : editorState.text.size);
     if (normalizeColor(object.fill)) {
       setValue("#textColor", normalizeColor(object.fill));
       setText("#textColorValue", normalizeColor(object.fill));
@@ -2809,51 +2952,42 @@ function applyZoom() {
   setText("#zoomValue", `${Math.round(editorState.zoom * 100)}%`);
 }
 
+/**
+ * Writes the edits into the original document: added text as real text with embedded
+ * fonts, shapes and pen strokes as vectors, pictures at their own resolution. Pages
+ * keep all their original content (text, links, bookmarks and form fields stay).
+ */
 async function exportEditedPdfBytes() {
   saveCurrentPageState();
   await ensurePdfLibraries();
-  const source = await PDFDocument.load(editorState.originalBytes.slice());
-  const output = await PDFDocument.create();
-  for (let index = 0; index < source.getPageCount(); index++) {
+  const [{ drawObjectsOnPage, createExportCache, invert, applyToPoint }, { removeTextInAreas }] = await Promise.all([import("./editorExport.js"), import("./pdfTextRemoval.js")]);
+  const doc = await PDFDocument.load(editorState.originalBytes.slice(), { updateMetadata: false });
+  const cache = createExportCache();
+  await document.fonts.ready;
+  for (let index = 0; index < doc.getPageCount(); index++) {
     const state = editorState.pageStates.get(index + 1);
-    const parsed = state ? JSON.parse(state.json) : null;
-    const replaced = parsed?.objects?.some((item) => item.replacementMaskId);
-    let page;
-    let base;
-    let viewport;
-    if (replaced) {
-      const original = await editorState.pdf.getPage(index + 1);
-      viewport = original.getViewport({ scale: 2 });
-      base = document.createElement("canvas");
-      base.width = Math.ceil(viewport.width); base.height = Math.ceil(viewport.height);
-      await original.render({ canvasContext: base.getContext("2d"), viewport }).promise;
-      const physical = original.getViewport({ scale: 1 });
-      page = output.addPage([physical.width, physical.height]);
-    } else {
-      [page] = await output.copyPages(source, [index]); output.addPage(page);
-    }
-    if (parsed?.objects?.length) {
-      const temp = new StaticCanvas(null, { width: state.width, height: state.height, backgroundColor: "rgba(0,0,0,0)" });
-      try {
-        await temp.loadFromJSON(state.json);
-        const overlay = temp.toCanvasElement(2);
-        if (replaced) {
-          base.getContext("2d").drawImage(overlay, 0, 0, base.width, base.height);
-          const embedded = await output.embedPng(await canvasToBytes(base, "image/png"));
-          page.drawImage(embedded, { x: 0, y: 0, width: page.getWidth(), height: page.getHeight() });
-        } else {
-          const image = await output.embedPng(await canvasToBytes(overlay, "image/png"));
-          const crop = page.getCropBox();
-          const rotation = ((page.getRotation().angle % 360) + 360) % 360;
-          const x = rotation === 90 || rotation === 180 ? crop.x + crop.width : crop.x;
-          const y = rotation === 180 || rotation === 270 ? crop.y + crop.height : crop.y;
-          page.drawImage(image, { x, y, width: rotation % 180 ? crop.height : crop.width, height: rotation % 180 ? crop.width : crop.height, rotate: degrees(rotation) });
-        }
-      } finally { temp.dispose(); }
-    }
-    if (base) base.width = base.height = 1;
+    if (!state?.json || !JSON.parse(state.json).objects?.length) continue;
+    const page = doc.getPage(index);
+    const viewport = (await editorState.pdf.getPage(index + 1)).getViewport({ scale: EDITOR_SCALE });
+    const temp = new StaticCanvas(null, { width: state.width, height: state.height, backgroundColor: "rgba(0,0,0,0)" });
+    try {
+      await temp.loadFromJSON(state.json);
+      const objects = temp.getObjects();
+      await Promise.all(objects.filter((object) => object.type === "i-text").map((object) => loadEditorFont(object.fontFamily, { weight: object.fontWeight, style: object.fontStyle, text: object.text })));
+      fabricCache?.clearFontCache();
+      objects.forEach((object) => object.initDimensions?.());
+      // Take the replaced words out of the page itself, where that is safe.
+      const toPdf = invert(viewport.transform);
+      const areas = objects.filter((object) => object.type === "rect" && object.replacementMaskId).map((object) => {
+        const box = object.getBoundingRect();
+        const corners = [[box.left, box.top], [box.left + box.width, box.top], [box.left, box.top + box.height], [box.left + box.width, box.top + box.height]].map(([x, y]) => applyToPoint(toPdf, x, y));
+        return { x0: Math.min(...corners.map((p) => p[0])), x1: Math.max(...corners.map((p) => p[0])), y0: Math.min(...corners.map((p) => p[1])), y1: Math.max(...corners.map((p) => p[1])) };
+      });
+      try { removeTextInAreas(doc, page, areas); } catch (error) { console.warn("Original text could not be removed; it stays covered.", error); }
+      await drawObjectsOnPage(doc, page, objects, viewport.transform, cache);
+    } finally { temp.dispose(); }
   }
-  return new Uint8Array(await output.save());
+  return new Uint8Array(await doc.save());
 }
 
 async function downloadEditedPdf() {

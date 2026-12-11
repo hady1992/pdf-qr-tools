@@ -12,7 +12,7 @@ const pagesWritten = await prerender(dist, siteUrl);
 console.log(`Prerendered ${pagesWritten.length} pages for ${siteUrl}`);
 const assets = await fs.readdir(path.join(dist, "assets"));
 const id = createHash("sha256").update(await fs.readFile(path.join(dist, "index.html"))).digest("hex").slice(0, 12);
-const precache = ["/", "/index.html", "/manifest.webmanifest", "/favicon.svg", ...assets.map(file => "/assets/" + file)];
+const precache = ["/", "/index.html", "/manifest.webmanifest", "/favicon.svg", ...assets.filter(file => !/\.woff2?$/.test(file)).map(file => "/assets/" + file)]; // editor fonts are cached when first used
 const template = await fs.readFile(path.join(source, "public/service-worker.js"), "utf8");
 await fs.writeFile(path.join(dist, "service-worker.js"), template.replace('"development"', JSON.stringify(id)).replace('/* PRECACHE */ []', JSON.stringify(precache)));
 // Only replace generated assets; existing user storage is never touched.
