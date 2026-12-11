@@ -77,7 +77,7 @@ test("clean URLs: in-app links, back button, legacy hash links and per-tool FAQ"
   await page.goto("/#/compress-pdf");
   await expect(page).toHaveURL(/\/compress-pdf$/);
   await expect(page.locator('[data-pdf-tool="compress-pdf"]')).toBeVisible();
-  await expect(page.locator("body")).toContainText("Start with light");
+  await expect(page.locator("body")).toContainText("For printing, light");
 });
 
 test("merge accepts additional files and exports in selected order", async ({ page }) => {
@@ -187,4 +187,107 @@ test("editor adds text and images; replacing original text removes its hidden co
   const download = page.waitForEvent("download"); await page.locator("#downloadPdfButton").click();
   const changed = await fs.readFile(await (await download).path());
   expect(await textInPdf(page, changed)).toEqual(["", "PAGE TWO", "PAGE THREE"]);
+});
+
+// ---- image quality and compression -------------------------------------------------
+async function makeJpeg(page, w, h, { quality = 0.92, marker = false } = {}) {
+  const b64 = await page.evaluate(async ([w, h, q, marker]) => {
+    const c = document.createElement("canvas"); c.width = w; c.height = h; const g = c.getContext("2d");
+    const img = g.createImageData(w, h); for (let i = 0; i < img.data.length; i += 4) { const n = Math.random() * 255; img.data[i] = n; img.data[i + 1] = 255 - n; img.data[i + 2] = (i / 4) % 255; img.data[i + 3] = 255; } g.putImageData(img, 0, 0);
+    if (marker) { g.fillStyle = "#ff0000"; g.fillRect(0, 0, w / 4, h / 4); }
+    const blob = await new Promise((r) => c.toBlob(r, "image/jpeg", q));
+    const bytes = new Uint8Array(await blob.arrayBuffer()); let s = ""; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000)); return btoa(s);
+  }, [w, h, quality, marker]);
+  return Buffer.from(b64, "base64");
+}
+function withExifOrientation(jpeg, value) {
+  const tiff = [0x49, 0x49, 42, 0, 8, 0, 0, 0, 1, 0, 0x12, 0x01, 3, 0, 1, 0, 0, 0, value, 0, 0, 0, 0, 0, 0, 0];
+  const app1 = [0x45, 0x78, 0x69, 0x66, 0, 0, ...tiff], len = app1.length + 2;
+  return Buffer.concat([jpeg.subarray(0, 2), Buffer.from([0xff, 0xe1, len >> 8, len & 255, ...app1]), jpeg.subarray(2)]);
+}
+async function pdfImages(bytes) {
+  const { PDFName, PDFRawStream } = await import("pdf-lib");
+  const doc = await PDFDocument.load(bytes);
+  return [...doc.context.enumerateIndirectObjects()].map(([, o]) => o).filter((o) => o instanceof PDFRawStream && o.dict.get(PDFName.of("Subtype")) === PDFName.of("Image"))
+    .map((o) => ({ w: o.dict.get(PDFName.of("Width")).asNumber(), h: o.dict.get(PDFName.of("Height")).asNumber(), bytes: o.contents }));
+}
+// Colour of the page at a relative point, rendered with pdf.js.
+async function pixelAt(page, bytes, fx, fy) {
+  return page.evaluate(async ([data, fx, fy]) => {
+    const pdfjs = await import("/node_modules/pdfjs-dist/build/pdf.mjs");
+    pdfjs.GlobalWorkerOptions.workerSrc = "/node_modules/pdfjs-dist/build/pdf.worker.mjs";
+    const pdf = await pdfjs.getDocument({ data: new Uint8Array(data) }).promise;
+    const p = await pdf.getPage(1); const vp = p.getViewport({ scale: 0.5 });
+    const c = document.createElement("canvas"); c.width = vp.width; c.height = vp.height;
+    await p.render({ canvasContext: c.getContext("2d"), viewport: vp }).promise;
+    const d = c.getContext("2d").getImageData(Math.floor(vp.width * fx), Math.floor(vp.height * fy), 1, 1).data;
+    await pdf.destroy(); return [d[0], d[1], d[2]];
+  }, [Array.from(bytes), fx, fy]);
+}
+
+test("images to PDF keeps the original JPEG bytes and honours EXIF rotation", async ({ page }) => {
+  await page.goto("/images-to-pdf");
+  const photo = await makeJpeg(page, 1200, 800, { marker: true });
+  await page.locator("#pdfToolFile").setInputFiles({ name: "photo.jpg", mimeType: "image/jpeg", buffer: photo });
+  await expect(page.locator(".image-sort-card")).toHaveCount(1);
+  await page.locator('[name="margin"]').selectOption("0");
+  const plain = await processAndDownload(page);
+  const [image] = await pdfImages(plain.bytes);
+  expect([image.w, image.h]).toEqual([1200, 800]);
+  expect(Buffer.compare(Buffer.from(image.bytes), photo)).toBe(0); // embedded unchanged
+
+  // Orientation 6: the stored top-left (red) must appear at the top-right once rotated for display.
+  await page.locator("#resetPdfTool").click();
+  await page.locator("#pdfToolFile").setInputFiles({ name: "rotated.jpg", mimeType: "image/jpeg", buffer: withExifOrientation(photo, 6) });
+  await page.locator('[name="pageSize"]').selectOption("image");
+  const rotated = await processAndDownload(page);
+  const doc = await PDFDocument.load(rotated.bytes);
+  const { width, height } = doc.getPage(0).getSize();
+  expect(height).toBeGreaterThan(width); // portrait after rotation
+  const [r, g] = await pixelAt(page, rotated.bytes, 0.92, 0.08);
+  expect(r).toBeGreaterThan(200); expect(g).toBeLessThan(60);
+});
+
+test("compression downsamples scanned pages, keeps text, and reports when nothing can be gained", async ({ page }) => {
+  await page.goto("/compress-pdf");
+  const scan = await makeJpeg(page, 2480, 3508, { quality: 0.92 }); // A4 at 300 DPI
+  const pdf = await PDFDocument.create();
+  for (let i = 0; i < 2; i++) { const im = await pdf.embedJpg(scan); const p = pdf.addPage([595.28, 841.89]); p.drawImage(im, { x: 0, y: 0, width: 595.28, height: 841.89 }); p.drawText(`SCAN PAGE ${i + 1}`, { x: 40, y: 800, size: 20 }); }
+  const input = Buffer.from(await pdf.save());
+  await page.locator("#pdfToolFile").setInputFiles({ name: "scan.pdf", mimeType: "application/pdf", buffer: input });
+  await expect(page.locator(".file-summary")).toBeVisible();
+  for (const [level, maxSide] of [["light", 2339], ["medium", 1754], ["strong", 1170]]) {
+    await page.locator('[name="level"]').selectOption(level);
+    const out = await processAndDownload(page);
+    expect(out.bytes.length).toBeLessThan(input.length * 0.7);
+    const images = await pdfImages(out.bytes);
+    expect(images).toHaveLength(2);
+    for (const im of images) expect(Math.max(im.w, im.h)).toBeLessThanOrEqual(maxSide);
+    expect(await textInPdf(page, out.bytes)).toEqual(["SCAN PAGE 1", "SCAN PAGE 2"]);
+  }
+  // A text-only file cannot shrink: the original comes back with a notice.
+  await page.locator("#resetPdfTool").click();
+  await page.locator("#pdfToolFile").setInputFiles(upload());
+  await expect(page.locator(".file-summary")).toBeVisible();
+  const same = await processAndDownload(page);
+  expect(same.bytes.length).toBeLessThanOrEqual(source.length);
+  await expect(page.locator("#pdfToolResult")).toContainText(/already compact/);
+});
+
+test("compression also handles lossless (Flate) images", async ({ page }) => {
+  await page.goto("/compress-pdf");
+  const png = Buffer.from(await page.evaluate(async () => {
+    const c = document.createElement("canvas"); c.width = 2000; c.height = 2800; const g = c.getContext("2d");
+    const img = g.createImageData(2000, 2800); for (let i = 0; i < img.data.length; i += 4) { const n = Math.random() * 255; img.data[i] = n; img.data[i + 1] = n; img.data[i + 2] = 200; img.data[i + 3] = 255; } g.putImageData(img, 0, 0);
+    const b = new Uint8Array(await (await new Promise((r) => c.toBlob(r, "image/png"))).arrayBuffer()); let s = ""; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000)); return btoa(s);
+  }), "base64");
+  const pdf = await PDFDocument.create(); const im = await pdf.embedPng(png); pdf.addPage([595.28, 841.89]).drawImage(im, { x: 0, y: 0, width: 595.28, height: 841.89 });
+  const input = Buffer.from(await pdf.save());
+  await page.locator("#pdfToolFile").setInputFiles({ name: "flate.pdf", mimeType: "application/pdf", buffer: input });
+  await expect(page.locator(".file-summary")).toBeVisible();
+  await page.locator('[name="level"]').selectOption("medium");
+  const out = await processAndDownload(page);
+  expect(out.bytes.length).toBeLessThan(input.length * 0.5);
+  const [r, g, b] = await pixelAt(page, out.bytes, 0.5, 0.5);
+  expect(b).toBeGreaterThan(150); expect(Math.abs(r - g)).toBeLessThan(40); // colours survived decoding
 });

@@ -64,9 +64,9 @@ export const toolContent = {
       en: ["Choose JPG, PNG or WebP images.", "Arrange the images and pick page size, orientation and margins.", "Click “Create PDF” and download the file."],
     },
     faq: {
-      ar: [{ q: "ما أحجام الصفحات المتاحة؟", a: "A4 و Letter، أو «نفس حجم الصورة» لتأخذ كل صفحة مقاس صورتها." }, { q: "هل يمكنني تقليل حجم الملف الناتج؟", a: "نعم. خيار ضغط الصور مفعّل افتراضياً ويقلّل الحجم مع جودة مناسبة للقراءة والإرسال." }, privacyFaq.ar],
-      de: [{ q: "Welche Seitenformate gibt es?", a: "A4 und Letter oder „Bildgröße“, sodass jede Seite die Größe ihres Bildes erhält." }, { q: "Kann ich die Dateigröße verringern?", a: "Ja. Die Bildkomprimierung ist standardmäßig aktiviert und verkleinert die Datei bei guter Lesbarkeit." }, privacyFaq.de],
-      en: [{ q: "Which page sizes are available?", a: "A4 and Letter, or “Same as image” so each page takes the size of its image." }, { q: "Can I make the resulting file smaller?", a: "Yes. Image compression is on by default and reduces size while keeping the result readable." }, privacyFaq.en],
+      ar: [{ q: "ما أحجام الصفحات المتاحة؟", a: "A4 و Letter، أو «نفس حجم الصورة» لتأخذ كل صفحة مقاس صورتها." }, { q: "هل تنخفض جودة الصور؟", a: "لا. صور JPG و PNG تُضاف كما هي بدقتها الأصلية، فيبقى الملف مناسباً للطباعة. إذا أردت ملفاً أصغر فعّل خيار «تصغير حجم الملف» (200 DPI)." }, privacyFaq.ar],
+      de: [{ q: "Welche Seitenformate gibt es?", a: "A4 und Letter oder „Bildgröße“, sodass jede Seite die Größe ihres Bildes erhält." }, { q: "Verlieren die Bilder an Qualität?", a: "Nein. JPG- und PNG-Bilder werden unverändert in Originalauflösung eingefügt und bleiben druckfähig. Für eine kleinere Datei aktivieren Sie „Dateigröße verringern“ (200 DPI)." }, privacyFaq.de],
+      en: [{ q: "Which page sizes are available?", a: "A4 and Letter, or “Same as image” so each page takes the size of its image." }, { q: "Do the images lose quality?", a: "No. JPG and PNG images are added unchanged at their original resolution, so the PDF stays print-ready. For a smaller file, turn on “Reduce file size” (200 DPI)." }, privacyFaq.en],
     },
   },
   "pdf-to-images": {
@@ -107,14 +107,14 @@ export const toolContent = {
   },
   "compress-pdf": {
     steps: {
-      ar: ["اختر ملف PDF.", "اختر مستوى الضغط: خفيف أو متوسط أو قوي.", "اضغط «معالجة الملف»، وقارن الحجم الجديد، ثم حمّل النتيجة."],
+      ar: ["اختر ملف PDF.", "اختر مستوى الضغط: خفيف للطباعة، أو متوسط، أو قوي للبريد.", "اضغط «معالجة الملف»، وقارن الحجم الجديد، ثم حمّل النتيجة."],
       de: ["Wählen Sie eine PDF-Datei aus.", "Wählen Sie die Komprimierung: leicht, mittel oder stark.", "Klicken Sie auf „Datei verarbeiten“, vergleichen Sie die neue Größe und laden Sie das Ergebnis herunter."],
       en: ["Choose a PDF file.", "Pick a compression level: light, medium or strong.", "Click “Process file”, compare the new size and download the result."],
     },
     faq: {
-      ar: [{ q: "أي مستوى ضغط أختار؟", a: "ابدأ بالخفيف لأنه يحافظ على النصوص. إذا بقي الملف كبيراً جرّب المتوسط ثم القوي." }, { q: "لماذا لا أستطيع نسخ النص بعد الضغط المتوسط أو القوي؟", a: "لأن هذين المستويين يحوّلان كل صفحة إلى صورة مضغوطة لتقليل الحجم، فتفقد النصوص إمكانية البحث والنسخ." }, privacyFaq.ar],
-      de: [{ q: "Welche Stufe soll ich wählen?", a: "Beginnen Sie mit „leicht“, da Text erhalten bleibt. Ist die Datei noch zu groß, versuchen Sie „mittel“ und dann „stark“." }, { q: "Warum kann ich nach mittlerer oder starker Komprimierung keinen Text kopieren?", a: "Diese Stufen wandeln jede Seite in ein komprimiertes Bild um, um die Größe zu senken. Dadurch ist Text nicht mehr durchsuchbar oder kopierbar." }, privacyFaq.de],
-      en: [{ q: "Which level should I pick?", a: "Start with light, which keeps text intact. If the file is still too large, try medium and then strong." }, { q: "Why can't I copy text after medium or strong compression?", a: "Those levels turn each page into a compressed image to cut the size, so text can no longer be searched or copied." }, privacyFaq.en],
+      ar: [{ q: "أي مستوى ضغط أختار؟", a: "للطباعة اختر الخفيف (200 DPI). للطباعة العادية والإرسال اختر المتوسط (150 DPI). للبريد والعرض على الشاشة اختر القوي (100 DPI)." }, { q: "لماذا لم يصغر ملفي كثيراً؟", a: "الضغط يصغّر الصور داخل الملف. الملفات المكوّنة من نصوص فقط، أو التي ضُغطت مسبقاً، لا يمكن تصغيرها كثيراً. في هذه الحالة تحصل على الملف الأصلي كما هو." }, privacyFaq.ar],
+      de: [{ q: "Welche Stufe soll ich wählen?", a: "Zum Drucken „leicht“ (200 DPI). Für normalen Druck und Versand „mittel“ (150 DPI). Für E-Mail und Bildschirm „stark“ (100 DPI)." }, { q: "Warum wurde meine Datei kaum kleiner?", a: "Die Komprimierung verkleinert die Bilder in der Datei. Reine Textdateien oder bereits komprimierte PDFs lassen sich kaum verkleinern; dann erhalten Sie die Originaldatei." }, privacyFaq.de],
+      en: [{ q: "Which level should I pick?", a: "For printing, light (200 DPI). For everyday printing and sharing, medium (150 DPI). For email and screens, strong (100 DPI)." }, { q: "Why did my file barely shrink?", a: "Compression shrinks the images inside the file. Text-only or already compressed PDFs cannot get much smaller; in that case you get the original file." }, privacyFaq.en],
     },
   },
   "sign-pdf": {
@@ -208,9 +208,9 @@ export const toolContent = {
       en: ["Choose PDFs and images, such as phone photos of documents.", "Arrange the files and pick the office, such as Jobcenter or Familienkasse, to get a fitting file name.", "Click “Create PDF” and download a single file ready to submit."],
     },
     faq: {
-      ar: [{ q: "كيف تُعالج الصور؟", a: "توضع كل صورة في صفحة A4 مستقلة، في المنتصف، مع ضغط خفيف لتقليل حجم الملف." }, { q: "لماذا يكون اسم الملف بالألمانية؟", a: "لأن الأداة مخصصة للمعاملات في ألمانيا، والاسم الواضح مثل Jobcenter_Unterlagen.pdf يسهّل على الموظف التعرف على الملف." }, privacyFaq.ar],
-      de: [{ q: "Wie werden Bilder verarbeitet?", a: "Jedes Bild wird zentriert auf eine eigene A4-Seite gesetzt und leicht komprimiert, um die Dateigröße zu senken." }, { q: "Warum ist der Dateiname auf Deutsch?", a: "Das Werkzeug ist für Anträge in Deutschland gedacht; ein klarer Name wie Jobcenter_Unterlagen.pdf hilft der Sachbearbeitung, die Datei zuzuordnen." }, privacyFaq.de],
-      en: [{ q: "How are images handled?", a: "Each image is centered on its own A4 page and lightly compressed to keep the file small." }, { q: "Why is the file name in German?", a: "The tool is built for paperwork in Germany; a clear name such as Jobcenter_Unterlagen.pdf helps the case worker recognize the file." }, privacyFaq.en],
+      ar: [{ q: "كيف تُعالج الصور؟", a: "توضع كل صورة في صفحة A4 مستقلة، في المنتصف، بدقة 200 DPI، وهي مناسبة للطباعة مع حجم ملف معقول." }, { q: "لماذا يكون اسم الملف بالألمانية؟", a: "لأن الأداة مخصصة للمعاملات في ألمانيا، والاسم الواضح مثل Jobcenter_Unterlagen.pdf يسهّل على الموظف التعرف على الملف." }, privacyFaq.ar],
+      de: [{ q: "Wie werden Bilder verarbeitet?", a: "Jedes Bild wird zentriert auf eine eigene A4-Seite gesetzt mit 200 DPI eingefügt – druckfähig bei vernünftiger Dateigröße." }, { q: "Warum ist der Dateiname auf Deutsch?", a: "Das Werkzeug ist für Anträge in Deutschland gedacht; ein klarer Name wie Jobcenter_Unterlagen.pdf hilft der Sachbearbeitung, die Datei zuzuordnen." }, privacyFaq.de],
+      en: [{ q: "How are images handled?", a: "Each image is centered on its own A4 page at 200 DPI, sharp enough to print while keeping the file small." }, { q: "Why is the file name in German?", a: "The tool is built for paperwork in Germany; a clear name such as Jobcenter_Unterlagen.pdf helps the case worker recognize the file." }, privacyFaq.en],
     },
   },
 };
