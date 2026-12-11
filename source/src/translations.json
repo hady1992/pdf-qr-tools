@@ -162,7 +162,7 @@
     "createPdf": "إنشاء PDF",
     "downloadResult": "تحميل النتيجة",
     "downloadAll": "تحميل الكل ZIP",
-    "qualityMayChange": "الضغط الخفيف يحافظ على النصوص. المتوسط والقوي يحوّلان الصفحات إلى صور؛ تقل الجودة وتفقد النصوص إمكانية البحث والنسخ.",
+    "qualityMayChange": "يصغّر الضغط الصور داخل الملف فقط، وتبقى النصوص قابلة للبحث والنسخ. خفيف: 200 DPI مناسب للطباعة. متوسط: 150 DPI للطباعة العادية والإرسال. قوي: 100 DPI للشاشة والبريد.",
     "unsupportedFile": "الملف غير مدعوم.",
     "emptyFile": "لا يمكن معالجة ملف فارغ.",
     "processing": "جاري المعالجة…",
@@ -176,7 +176,7 @@
     "sameAsImage": "نفس حجم الصورة",
     "portrait": "Portrait",
     "landscape": "Landscape",
-    "optionalImageCompression": "ضغط الصور اختيارياً",
+    "optionalImageCompression": "تصغير حجم الملف (200 DPI، يبقى مناسباً للطباعة)",
     "pagesRange": "الصفحات",
     "allPages": "كل الصفحات",
     "selectedPages": "الصفحات المحددة",
@@ -243,7 +243,12 @@
     "step1Copy": "اختر الأداة المناسبة وأضف ملفات PDF أو الصور.",
     "step2Copy": "رتّب الصفحات أو عدّل المحتوى وشاهد المعاينة.",
     "step3Copy": "حمّل النتيجة على جهازك فوراً.",
-    "filesCount": "ملفات"
+    "filesCount": "ملفات",
+    "readingFile": "جاري قراءة الملف…",
+    "compressingImages": "جاري ضغط الصورة {done} من {total}…",
+    "addingImages": "جاري إضافة الصورة {done} من {total}…",
+    "alreadyOptimized": "الملف مضغوط مسبقاً أو لا يحتوي صوراً كبيرة، لذلك لم يصغر أكثر. حمّلت لك النسخة الأصلية.",
+    "passwordProtected": "هذا الملف محمي بكلمة مرور. أزل الحماية من البرنامج الذي أنشأه ثم أعد المحاولة."
   },
   "de": {
     "language": "Deutsch",
@@ -408,7 +413,7 @@
     "createPdf": "PDF erstellen",
     "downloadResult": "Ergebnis herunterladen",
     "downloadAll": "Alle als ZIP herunterladen",
-    "qualityMayChange": "Leichte Komprimierung erhält Text. Mittlere und starke Komprimierung wandeln Seiten in Bilder um; Textsuche und Textauswahl entfallen und die Qualität sinkt.",
+    "qualityMayChange": "Die Komprimierung verkleinert nur die Bilder in der Datei; Text bleibt durchsuchbar und kopierbar. Leicht: 200 DPI, druckfähig. Mittel: 150 DPI für normalen Druck und Versand. Stark: 100 DPI für Bildschirm und E-Mail.",
     "unsupportedFile": "Dateityp wird nicht unterstützt.",
     "emptyFile": "Leere Dateien können nicht verarbeitet werden.",
     "processing": "Verarbeitung läuft…",
@@ -422,7 +427,7 @@
     "sameAsImage": "Bildgröße",
     "portrait": "Hochformat",
     "landscape": "Querformat",
-    "optionalImageCompression": "Bilder optional komprimieren",
+    "optionalImageCompression": "Dateigröße verringern (200 DPI, weiterhin druckfähig)",
     "pagesRange": "Seiten",
     "allPages": "Alle Seiten",
     "selectedPages": "Ausgewählte Seiten",
@@ -489,7 +494,12 @@
     "step1Copy": "Werkzeug auswählen und PDFs oder Bilder hinzufügen.",
     "step2Copy": "Seiten anordnen oder Inhalte in der Vorschau bearbeiten.",
     "step3Copy": "Ergebnis direkt auf dein Gerät herunterladen.",
-    "filesCount": "Dateien"
+    "filesCount": "Dateien",
+    "readingFile": "Datei wird gelesen…",
+    "compressingImages": "Bild {done} von {total} wird komprimiert…",
+    "addingImages": "Bild {done} von {total} wird hinzugefügt…",
+    "alreadyOptimized": "Die Datei ist bereits kompakt oder enthält keine großen Bilder und konnte nicht weiter verkleinert werden. Sie erhalten die Originaldatei.",
+    "passwordProtected": "Diese Datei ist passwortgeschützt. Entfernen Sie den Schutz im ursprünglichen Programm und versuchen Sie es erneut."
   },
   "en": {
     "language": "English",
@@ -654,7 +664,7 @@
     "createPdf": "Create PDF",
     "downloadResult": "Download result",
     "downloadAll": "Download all as ZIP",
-    "qualityMayChange": "Light compression preserves text. Medium and strong turn pages into images, reducing quality and removing text search and selection.",
+    "qualityMayChange": "Compression only shrinks the images inside the file; text stays searchable and copyable. Light: 200 DPI, print quality. Medium: 150 DPI for everyday printing and sharing. Strong: 100 DPI for screen and email.",
     "unsupportedFile": "Unsupported file.",
     "emptyFile": "Empty files cannot be processed.",
     "processing": "Processing…",
@@ -668,7 +678,7 @@
     "sameAsImage": "Same as image",
     "portrait": "Portrait",
     "landscape": "Landscape",
-    "optionalImageCompression": "Optional image compression",
+    "optionalImageCompression": "Reduce file size (200 DPI, still print quality)",
     "pagesRange": "Pages",
     "allPages": "All pages",
     "selectedPages": "Selected pages",
@@ -735,6 +745,11 @@
     "step1Copy": "Choose a tool and add your PDF files or images.",
     "step2Copy": "Arrange pages or edit content using the preview.",
     "step3Copy": "Download the result directly to your device.",
-    "filesCount": "files"
+    "filesCount": "files",
+    "readingFile": "Reading file…",
+    "compressingImages": "Compressing image {done} of {total}…",
+    "addingImages": "Adding image {done} of {total}…",
+    "alreadyOptimized": "This file is already compact or has no large images, so it could not be made smaller. You get the original file.",
+    "passwordProtected": "This file is password-protected. Remove the protection in the app that created it, then try again."
   }
 }
