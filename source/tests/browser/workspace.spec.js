@@ -18,7 +18,7 @@ test.beforeEach(async ({ page }) => {
   page.on("close", () => expect(errors).toEqual([]));
 });
 async function openTool(page, route) {
-  await page.goto(`/#/${route}`);
+  await page.goto(`/${route}`);
   await page.locator("#pdfToolFile").setInputFiles(upload());
   await expect(page.locator(".file-summary")).toBeVisible();
   await expect(page.locator("#pdfToolFieldset")).toBeEnabled();
@@ -47,7 +47,7 @@ test("PDF-only tool catalog, search, deep links, Arabic and mobile layout", asyn
   await expect(page.locator(".tool-data-card")).toHaveCount(16);
   await expect(page.locator("body")).not.toContainText(/QR|Barcode|protectLimit/);
   await page.locator("#toolsSearchInput").fill("merge");
-  await expect(page.locator('.tool-data-card[href="#/merge-pdf"]')).toBeVisible();
+  await expect(page.locator('.tool-data-card[href="/merge-pdf"]')).toBeVisible();
   await page.locator("#toolsSearchInput").fill("");
   await page.locator("#languageButton").click();
   await page.locator('[data-lang="ar"]').click();
@@ -62,8 +62,26 @@ test("PDF-only tool catalog, search, deep links, Arabic and mobile layout", asyn
   await expect(page.locator(".tool-data-card")).toHaveCount(16);
 });
 
+test("clean URLs: in-app links, back button, legacy hash links and per-tool FAQ", async ({ page }) => {
+  await page.goto("/");
+  await page.locator('.tool-data-card[href="/split-pdf"]').click();
+  await expect(page).toHaveURL(/\/split-pdf$/);
+  await expect(page.locator('[data-pdf-tool="split-pdf"]')).toBeVisible();
+  await expect(page).toHaveTitle(/Split PDF/);
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /\/split-pdf$/);
+  await expect(page.locator(".tool-seo-card details")).toHaveCount(3);
+  await expect(page.locator(".pdf-tool-side")).toContainText("ZIP");
+  await page.goBack();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.locator(".tool-data-card")).toHaveCount(16);
+  await page.goto("/#/compress-pdf");
+  await expect(page).toHaveURL(/\/compress-pdf$/);
+  await expect(page.locator('[data-pdf-tool="compress-pdf"]')).toBeVisible();
+  await expect(page.locator("body")).toContainText("Start with light");
+});
+
 test("merge accepts additional files and exports in selected order", async ({ page }) => {
-  await page.goto("/#/merge-pdf");
+  await page.goto("/merge-pdf");
   await page.locator("#pdfToolFile").setInputFiles(upload());
   await expect(page.locator("[data-submission-index]")).toHaveCount(1);
   const extra = await PDFDocument.create(); extra.addPage([333, 444]);
@@ -124,7 +142,7 @@ test("reorder preview stays synchronized after moving, removing and rotating", a
 });
 
 test("images convert to PDF and PDF pages download together as image ZIP", async ({ page }) => {
-  await page.goto("/#/images-to-pdf");
+  await page.goto("/images-to-pdf");
   await page.locator("#pdfToolFile").setInputFiles([image, { ...image, name: "second.png" }]);
   await expect(page.locator(".image-sort-card")).toHaveCount(2);
   const result = await processAndDownload(page);
@@ -147,7 +165,7 @@ test("compression keeps physical page dimensions; redaction removes underlying t
 });
 
 test("editor adds text and images; replacing original text removes its hidden copy", async ({ page }) => {
-  await page.goto("/#/editor");
+  await page.goto("/editor");
   await page.locator("#pdfInput").setInputFiles(upload());
   await expect(page.locator(".upper-canvas")).toBeVisible();
   await expect(page.locator("#editorLoading")).not.toHaveClass(/visible/);

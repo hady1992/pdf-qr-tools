@@ -9,9 +9,13 @@ AddType text/javascript .mjs
   RewriteRule ^sitemap\.xml$ /sitemap.php [L,NC]
   RewriteRule ^(?:api|source)(?:/|$) - [G,L,NC]
   RewriteRule ^(?:qr|image-qr-code|view/image)(?:/|$) / [R=302,L,NC]
+  RewriteRule ^home/?$ / [R=301,L,NC]
+  # Each route has its own prerendered page (title, description, FAQ); fall back to the app shell.
+  RewriteCond %{REQUEST_FILENAME}.html -f
+  RewriteRule ^(tools|editor|privacy|contact|merge-pdf|split-pdf|images-to-pdf|pdf-to-images|remove-pages|extract-pages|compress-pdf|sign-pdf|rotate-pdf|page-numbers|watermark-pdf|redact-pdf|crop-pdf|reorder-pages|prepare-submission)/?$ /$1.html [L]
   RewriteCond %{REQUEST_FILENAME} !-f
   RewriteCond %{REQUEST_FILENAME} !-d
-  RewriteRule ^(?:home|tools|editor|privacy|contact|merge-pdf|split-pdf|images-to-pdf|pdf-to-images|remove-pages|extract-pages|compress-pdf|sign-pdf|rotate-pdf|page-numbers|watermark-pdf|redact-pdf|crop-pdf|reorder-pages|prepare-submission)/?$ /index.html [L,NC]
+  RewriteRule ^(?:tools|editor|privacy|contact|merge-pdf|split-pdf|images-to-pdf|pdf-to-images|remove-pages|extract-pages|compress-pdf|sign-pdf|rotate-pdf|page-numbers|watermark-pdf|redact-pdf|crop-pdf|reorder-pages|prepare-submission)/?$ /index.html [L,NC]
 </IfModule>
 
 <IfModule mod_headers.c>
@@ -36,7 +40,7 @@ AddType text/javascript .mjs
 </IfModule>
 
 <IfModule mod_headers.c>
-  <FilesMatch "^(index\.html|service-worker\.js|manifest\.webmanifest)$">
+  <FilesMatch "(\.html|^service-worker\.js|^manifest\.webmanifest)$">
     Header set Cache-Control "no-cache"
   </FilesMatch>
 </IfModule>
