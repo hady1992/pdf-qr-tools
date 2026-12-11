@@ -7,7 +7,7 @@
     "dev": "vite --host 0.0.0.0",
     "build": "vite build --base=/ && node scripts/build-hostinger.mjs",
     "preview": "vite preview --host 0.0.0.0",
-    "test": "node --test tests/pdfOperations.test.js tests/imageUtils.test.js",
+    "test": "node --test tests/pdfOperations.test.js tests/prerender.test.js tests/imageUtils.test.js",
     "test:browser": "playwright test"
   },
   "dependencies": {

@@ -10,6 +10,14 @@ AddType text/javascript .mjs
   RewriteRule ^(?:api|source)(?:/|$) - [G,L,NC]
   RewriteRule ^(?:qr|image-qr-code|view/image)(?:/|$) / [R=302,L,NC]
   RewriteRule ^home/?$ / [R=301,L,NC]
+  # English and German live under /en/ and /de/ (Arabic stays at the root); each has its own prerendered pages.
+  RewriteRule ^(en|de)$ /$1/ [R=301,L,NC]
+  RewriteRule ^(en|de)/home/?$ /$1/ [R=301,L,NC]
+  RewriteCond %{REQUEST_FILENAME}.html -f
+  RewriteRule ^(en|de)/(tools|editor|privacy|contact|merge-pdf|split-pdf|images-to-pdf|pdf-to-images|remove-pages|extract-pages|compress-pdf|sign-pdf|rotate-pdf|page-numbers|watermark-pdf|redact-pdf|crop-pdf|reorder-pages|prepare-submission)/?$ /$1/$2.html [L]
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteCond %{REQUEST_FILENAME} !-d
+  RewriteRule ^(?:en|de)/(?:tools|editor|privacy|contact|merge-pdf|split-pdf|images-to-pdf|pdf-to-images|remove-pages|extract-pages|compress-pdf|sign-pdf|rotate-pdf|page-numbers|watermark-pdf|redact-pdf|crop-pdf|reorder-pages|prepare-submission)/?$ /index.html [L,NC]
   # Each route has its own prerendered page (title, description, FAQ); fall back to the app shell.
   RewriteCond %{REQUEST_FILENAME}.html -f
   RewriteRule ^(tools|editor|privacy|contact|merge-pdf|split-pdf|images-to-pdf|pdf-to-images|remove-pages|extract-pages|compress-pdf|sign-pdf|rotate-pdf|page-numbers|watermark-pdf|redact-pdf|crop-pdf|reorder-pages|prepare-submission)/?$ /$1.html [L]

@@ -117,11 +117,21 @@ function icon(name, size = 20, stroke = 2) {
   return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${stroke}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${iconPaths[name] || iconPaths.info}</svg>`;
 }
 
+// The language comes from the URL: Arabic at "/", English at "/en/", German at "/de/".
+// Each language has its own URLs so search engines can index them separately.
+const LANGS = ["ar", "en", "de"];
+const DEFAULT_LANG = "ar";
+const savedLang = () => { const value = localStorage.getItem("pdfstudio-lang") || localStorage.getItem("pdfqr-lang"); return LANGS.includes(value) ? value : null; };
 const appState = {
-  lang: localStorage.getItem("pdfstudio-lang") || localStorage.getItem("pdfqr-lang") || (navigator.language.startsWith("ar") ? "ar" : navigator.language.startsWith("de") ? "de" : "en"),
+  lang: getLangFromLocation(),
   route: getRouteFromLocation(),
 };
-if (!["ar", "de", "en"].includes(appState.lang)) appState.lang = "en";
+// A visitor who picked English or German before lands on their language from the bare home page.
+// Only an explicit earlier choice redirects; crawlers and first visits get the page the URL names.
+if (location.pathname === "/" && !location.hash && savedLang() && savedLang() !== appState.lang) {
+  appState.lang = savedLang();
+  history.replaceState(null, "", localePath(appState.route, appState.lang));
+}
 
 const editorState = {
   pdf: null,
@@ -178,8 +188,17 @@ const t = (key) => translations[appState.lang]?.[key] ?? translations.en[key] ??
 const app = document.querySelector("#app");
 if ("scrollRestoration" in history) history.scrollRestoration = "manual";
 
+function splitLangPath(value) {
+  const match = String(value).match(/^\/(en|de)(?=\/|$)/i);
+  return match ? { lang: match[1].toLowerCase(), path: String(value).slice(match[0].length) || "/" } : { lang: DEFAULT_LANG, path: String(value) };
+}
+
+function getLangFromLocation() {
+  return splitLangPath(location.pathname).lang;
+}
+
 function routeFromPath(value) {
-  const route = String(value).replace(/^#?\/+|\/+$/g, "").replace(/\.html$/i, "").toLowerCase() || "home";
+  const route = splitLangPath(String(value)).path.replace(/^#?\/+|\/+$/g, "").replace(/\.html$/i, "").replace(/^index$/i, "").toLowerCase() || "home";
   const valid = ["home", "tools", "editor", "privacy", "contact", ...pdfToolRoutes];
   return valid.includes(route) ? route : null;
 }
@@ -190,8 +209,13 @@ function getRouteFromLocation() {
   return legacy || routeFromPath(location.pathname) || "tools";
 }
 
+function localePath(route, lang = appState.lang) {
+  const prefix = lang === DEFAULT_LANG ? "" : `/${lang}`;
+  return route === "home" ? `${prefix}/` : `${prefix}/${route}`;
+}
+
 function routePath(route) {
-  return route === "home" ? "/" : `/${route}`;
+  return localePath(route, appState.lang);
 }
 
 function routeLink(route, label, className = "") {
@@ -253,7 +277,7 @@ function headerTemplate() {
               ]
                 .map(
                   ([code, label]) =>
-                    `<button class="language-option ${appState.lang === code ? "active" : ""}" data-lang="${code}">${label}</button>`,
+                    `<a class="language-option ${appState.lang === code ? "active" : ""}" data-lang="${code}" href="${localePath(appState.route, code)}" hreflang="${code}" lang="${code}">${label}</a>`,
                 )
                 .join("")}
             </div>
@@ -328,7 +352,7 @@ function stepCard(number, titleKey, copyKey) {
 }
 
 function futurePill(key) {
-  return `<a href="/editor" class="future-pill available">${icon("check", 15)} ${t(key)} <span class="soon">${t("soon")}</span></a>`;
+  return `<a href="${routePath("editor")}" class="future-pill available">${icon("check", 15)} ${t(key)} <span class="soon">${t("soon")}</span></a>`;
 }
 
 function localText(value) {
@@ -1711,7 +1735,16 @@ function updatePageMeta() {
   document.querySelector('meta[property="og:locale"]')?.setAttribute("content", appState.lang);
   let canonical = document.querySelector('link[rel="canonical"]');
   if (!canonical) { canonical = document.createElement("link"); canonical.rel = "canonical"; document.head.append(canonical); }
-  canonical.href = `${location.origin}/${appState.route === "home" ? "" : appState.route}`;
+  canonical.href = location.origin + routePath(appState.route);
+  // Same alternates as the prerendered head, kept in step after in-app navigation.
+  document.querySelectorAll('link[rel="alternate"][hreflang]').forEach((link) => link.remove());
+  for (const [hreflang, lang] of [...LANGS.map((code) => [code, code]), ["x-default", DEFAULT_LANG]]) {
+    const link = document.createElement("link");
+    link.rel = "alternate";
+    link.hreflang = hreflang;
+    link.href = location.origin + localePath(appState.route, lang);
+    document.head.append(link);
+  }
 }
 
 function initAdsenseSlots() {
@@ -1750,13 +1783,13 @@ function bindGlobalEvents() {
     document.querySelector("#languageButton")?.setAttribute("aria-expanded", String(menu?.classList.contains("open")));
   });
 
-  document.querySelectorAll("[data-lang]").forEach((button) => {
-    button.addEventListener("click", async () => {
-      saveCurrentPageState();
-      appState.lang = button.dataset.lang;
-      localStorage.setItem("pdfstudio-lang", appState.lang);
-      disposeFabricCanvas();
-      await renderApp();
+  document.querySelectorAll("a[data-lang]").forEach((link) => {
+    link.addEventListener("click", (event) => {
+      if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      localStorage.setItem("pdfstudio-lang", link.dataset.lang);
+      if (link.dataset.lang === appState.lang) { document.querySelector("#languageMenu")?.classList.remove("open"); return; }
+      navigateTo(appState.route, { lang: link.dataset.lang });
     });
   });
 
@@ -3038,16 +3071,18 @@ function showToast(message, isError = false) {
   toastTimer = setTimeout(() => toast.classList.remove("visible"), 3200);
 }
 
-async function navigateTo(route, { push = true } = {}) {
+async function navigateTo(route, { push = true, lang = appState.lang } = {}) {
   if (pdfToolState.busy) {
     if (!push) history.pushState(null, "", routePath(appState.route));
     return;
   }
-  if (push) history.pushState(null, "", routePath(route));
+  if (push) history.pushState(null, "", localePath(route, lang));
   saveCurrentPageState();
   disposeFabricCanvas();
-  clearPdfToolState();
+  // Switching language keeps the open file; moving to another page starts fresh.
+  if (route !== appState.route) clearPdfToolState();
   appState.route = route;
+  appState.lang = lang;
   await renderApp();
 }
 
@@ -3059,13 +3094,14 @@ document.addEventListener("click", (event) => {
   if (url.origin !== location.origin || url.search) return;
   const route = routeFromPath(url.pathname);
   if (!route) return;
+  const { lang } = splitLangPath(url.pathname);
   event.preventDefault();
-  if (route === appState.route) { scrollToTopImmediate(); return; }
-  navigateTo(route);
+  if (route === appState.route && lang === appState.lang) { scrollToTopImmediate(); return; }
+  navigateTo(route, { lang });
 });
 
 window.addEventListener("popstate", () => {
-  navigateTo(getRouteFromLocation(), { push: false });
+  navigateTo(getRouteFromLocation(), { push: false, lang: getLangFromLocation() });
 });
 
 window.addEventListener("hashchange", () => {

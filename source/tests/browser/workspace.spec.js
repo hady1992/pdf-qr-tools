@@ -18,7 +18,7 @@ test.beforeEach(async ({ page }) => {
   page.on("close", () => expect(errors).toEqual([]));
 });
 async function openTool(page, route) {
-  await page.goto(`/${route}`);
+  await page.goto(`/en/${route}`);
   await page.locator("#pdfToolFile").setInputFiles(upload());
   await expect(page.locator(".file-summary")).toBeVisible();
   await expect(page.locator("#pdfToolFieldset")).toBeEnabled();
@@ -43,14 +43,15 @@ async function textInPdf(page, bytes) {
 }
 
 test("PDF-only tool catalog, search, deep links, Arabic and mobile layout", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/en/");
   await expect(page.locator(".tool-data-card")).toHaveCount(16);
   await expect(page.locator("body")).not.toContainText(/QR|Barcode|protectLimit/);
   await page.locator("#toolsSearchInput").fill("merge");
-  await expect(page.locator('.tool-data-card[href="/merge-pdf"]')).toBeVisible();
+  await expect(page.locator('.tool-data-card[href="/en/merge-pdf"]')).toBeVisible();
   await page.locator("#toolsSearchInput").fill("");
   await page.locator("#languageButton").click();
   await page.locator('[data-lang="ar"]').click();
+  await expect(page).toHaveURL(/\/$/);
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
   await page.screenshot({ path: "test-results/home-desktop-ar.png", fullPage: true });
   await page.setViewportSize({ width: 390, height: 844 });
@@ -63,25 +64,88 @@ test("PDF-only tool catalog, search, deep links, Arabic and mobile layout", asyn
 });
 
 test("clean URLs: in-app links, back button, legacy hash links and per-tool FAQ", async ({ page }) => {
-  await page.goto("/");
-  await page.locator('.tool-data-card[href="/split-pdf"]').click();
-  await expect(page).toHaveURL(/\/split-pdf$/);
+  await page.goto("/en/");
+  await page.locator('.tool-data-card[href="/en/split-pdf"]').click();
+  await expect(page).toHaveURL(/\/en\/split-pdf$/);
   await expect(page.locator('[data-pdf-tool="split-pdf"]')).toBeVisible();
   await expect(page).toHaveTitle(/Split PDF/);
-  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /\/split-pdf$/);
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /\/en\/split-pdf$/);
   await expect(page.locator(".tool-seo-card details")).toHaveCount(3);
   await expect(page.locator(".pdf-tool-side")).toContainText("ZIP");
   await page.goBack();
-  await expect(page).toHaveURL(/\/$/);
+  await expect(page).toHaveURL(/\/en\/$/);
   await expect(page.locator(".tool-data-card")).toHaveCount(16);
   await page.goto("/#/compress-pdf");
-  await expect(page).toHaveURL(/\/compress-pdf$/);
+  await expect(page).toHaveURL(/127\.0\.0\.1:\d+\/compress-pdf$/);
   await expect(page.locator('[data-pdf-tool="compress-pdf"]')).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("lang", "ar");
+  await page.goto("/en/#/compress-pdf");
+  await expect(page).toHaveURL(/\/en\/compress-pdf$/);
   await expect(page.locator("body")).toContainText("For printing, light");
 });
 
-test("merge accepts additional files and exports in selected order", async ({ page }) => {
+test("each language has its own URLs, head tags and switcher links", async ({ page }) => {
   await page.goto("/merge-pdf");
+  await expect(page.locator("html")).toHaveAttribute("lang", "ar");
+  await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+  await expect(page).toHaveTitle(/دمج PDF/);
+  await page.goto("/de/merge-pdf");
+  await expect(page.locator("html")).toHaveAttribute("lang", "de");
+  await expect(page.locator("html")).toHaveAttribute("dir", "ltr");
+  await expect(page).toHaveTitle(/PDF zusammenfügen/);
+  await page.goto("/en/merge-pdf");
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  await expect(page).toHaveTitle(/Merge PDF/);
+  await expect(page.locator('[data-pdf-tool="merge-pdf"]')).toBeVisible();
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /\/en\/merge-pdf$/);
+  const alternates = await page.locator('link[rel="alternate"][hreflang]').evaluateAll(links => Object.fromEntries(links.map(link => [link.hreflang, new URL(link.href).pathname])));
+  expect(alternates).toEqual({ ar: "/merge-pdf", en: "/en/merge-pdf", de: "/de/merge-pdf", "x-default": "/merge-pdf" });
+  await expect(page.locator('a.language-option[data-lang="de"]')).toHaveAttribute("href", "/de/merge-pdf");
+  await expect(page.locator('a.language-option[data-lang="ar"]')).toHaveAttribute("href", "/merge-pdf");
+  // In-app links keep the language prefix.
+  await page.goto("/en/");
+  await expect(page.locator('.tool-data-card[href="/en/merge-pdf"]')).toBeVisible();
+  await page.goto("/de/tools");
+  await expect(page.locator('.tool-data-card[href="/de/split-pdf"]')).toBeVisible();
+  await expect(page.locator('.nav-link[href="/de/editor"]')).toBeVisible();
+});
+
+test("language switcher navigates between language URLs and remembers the choice", async ({ page }) => {
+  await page.goto("/en/split-pdf");
+  await page.locator("#languageButton").click();
+  await page.locator('[data-lang="de"]').click();
+  await expect(page).toHaveURL(/\/de\/split-pdf$/);
+  await expect(page.locator("html")).toHaveAttribute("lang", "de");
+  await expect(page).toHaveTitle(/PDF teilen/);
+  await expect(page.locator('[data-pdf-tool="split-pdf"]')).toBeVisible();
+  await page.locator("#languageButton").click();
+  await page.locator('[data-lang="ar"]').click();
+  await expect(page).toHaveURL(/127\.0\.0\.1:\d+\/split-pdf$/);
+  await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+  await page.goBack();
+  await expect(page).toHaveURL(/\/de\/split-pdf$/);
+  await expect(page.locator("html")).toHaveAttribute("lang", "de");
+  await page.goBack();
+  await expect(page).toHaveURL(/\/en\/split-pdf$/);
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  // The last explicit choice (Arabic) means the bare home page stays Arabic...
+  await page.goto("/");
+  await expect(page).toHaveURL(/127\.0\.0\.1:\d+\/$/);
+  // ...and after choosing German it sends the visitor to the German home page.
+  await page.locator("#languageButton").click();
+  await page.locator('[data-lang="de"]').click();
+  await expect(page).toHaveURL(/\/de\/$/);
+  await page.goto("/");
+  await expect(page).toHaveURL(/\/de\/$/);
+  await expect(page.locator("html")).toHaveAttribute("lang", "de");
+  // Deep links name their language and are never redirected.
+  await page.goto("/merge-pdf");
+  await expect(page).toHaveURL(/127\.0\.0\.1:\d+\/merge-pdf$/);
+  await expect(page.locator("html")).toHaveAttribute("lang", "ar");
+});
+
+test("merge accepts additional files and exports in selected order", async ({ page }) => {
+  await page.goto("/en/merge-pdf");
   await page.locator("#pdfToolFile").setInputFiles(upload());
   await expect(page.locator("[data-submission-index]")).toHaveCount(1);
   const extra = await PDFDocument.create(); extra.addPage([333, 444]);
@@ -142,7 +206,7 @@ test("reorder preview stays synchronized after moving, removing and rotating", a
 });
 
 test("images convert to PDF and PDF pages download together as image ZIP", async ({ page }) => {
-  await page.goto("/images-to-pdf");
+  await page.goto("/en/images-to-pdf");
   await page.locator("#pdfToolFile").setInputFiles([image, { ...image, name: "second.png" }]);
   await expect(page.locator(".image-sort-card")).toHaveCount(2);
   const result = await processAndDownload(page);
@@ -165,7 +229,7 @@ test("compression keeps physical page dimensions; redaction removes underlying t
 });
 
 test("editor adds text and images; replacing original text removes its hidden copy", async ({ page }) => {
-  await page.goto("/editor");
+  await page.goto("/en/editor");
   await page.locator("#pdfInput").setInputFiles(upload());
   await expect(page.locator(".upper-canvas")).toBeVisible();
   await expect(page.locator("#editorLoading")).not.toHaveClass(/visible/);
@@ -249,7 +313,7 @@ test("images to PDF keeps the original JPEG bytes and honours EXIF rotation", as
 });
 
 test("compression downsamples scanned pages, keeps text, and reports when nothing can be gained", async ({ page }) => {
-  await page.goto("/compress-pdf");
+  await page.goto("/en/compress-pdf");
   const scan = await makeJpeg(page, 2480, 3508, { quality: 0.92 }); // A4 at 300 DPI
   const pdf = await PDFDocument.create();
   for (let i = 0; i < 2; i++) { const im = await pdf.embedJpg(scan); const p = pdf.addPage([595.28, 841.89]); p.drawImage(im, { x: 0, y: 0, width: 595.28, height: 841.89 }); p.drawText(`SCAN PAGE ${i + 1}`, { x: 40, y: 800, size: 20 }); }
