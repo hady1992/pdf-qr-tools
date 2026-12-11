@@ -8,6 +8,7 @@ import { pdfToolRoutes, toolCategories, toolsData } from "./toolsData.ts";
 import { toolContent } from "./toolContent.js";
 import { jpegOrientation, targetSize } from "./imageUtils.js";
 import { EDITOR_FONTS, fontFamilyStack, fontKeyFromFamily, hasArabic, loadEditorFont, registerEditorFonts } from "./editorFonts.js";
+import { STAMP_PATHS, arrowPathData, constrainPoint, dragBox, firstStrongDirection, markupRects } from "./editorTools.js";
 
 /** Editor pixels per PDF point: pages are laid out at this scale before zooming. */
 const EDITOR_SCALE = 1.35;
@@ -18,6 +19,9 @@ let PDFDocument;
 let StandardFonts;
 let Canvas;
 let Circle;
+let Ellipse;
+let Path;
+let Textbox;
 let degrees;
 let Group;
 let IText;
@@ -52,7 +56,7 @@ async function ensurePdfLibraries() {
   pdfjsLib = pdfModule;
   pdfjsLib.GlobalWorkerOptions.workerSrc = workerModule.default;
   ({ PDFDocument, StandardFonts, degrees, rgb } = pdfLibModule);
-  ({ Canvas, Circle, Group, IText, Line, PencilBrush, Rect, StaticCanvas, Triangle } = fabricModule);
+  ({ Canvas, Circle, Ellipse, Group, IText, Line, Path, PencilBrush, Rect, StaticCanvas, Textbox, Triangle } = fabricModule);
   fabricCache = fabricModule.cache;
   registerEditorFonts();
   // A font that finishes loading after text was measured changes its widths: measure again.
