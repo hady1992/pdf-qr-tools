@@ -6,6 +6,7 @@ import "./workspace.css";
 
 import { pdfToolRoutes, toolCategories, toolsData } from "./toolsData.ts";
 import { toolContent } from "./toolContent.js";
+import { jpegOrientation, targetSize } from "./imageUtils.js";
 
 let pdfjsLib;
 let PDFDocument;
@@ -500,7 +501,7 @@ function pdfToolOptionsTemplate(route) {
         <div class="field"><label>${t("pageSize")}</label><select name="pageSize"><option value="a4">A4</option><option value="letter">Letter</option><option value="image">${t("sameAsImage")}</option></select></div>
         <div class="field"><label>${t("orientation")}</label><select name="orientation"><option value="portrait">${t("portrait")}</option><option value="landscape">${t("landscape")}</option></select></div>
         <div class="field"><label>${t("margins")}</label><select name="margin"><option value="0">${t("noMargin")}</option><option value="24" selected>${t("smallMargin")}</option><option value="48">${t("mediumMargin")}</option></select></div>
-        <label class="check-field"><input name="compressImages" type="checkbox" checked> ${t("optionalImageCompression")}</label>
+        <label class="check-field"><input name="compressImages" type="checkbox"> ${t("optionalImageCompression")}</label>
       </div>
     `;
   }
@@ -686,6 +687,7 @@ function resetPdfToolResult() {
   for (const item of pdfToolState.renderedImages || []) if (item.url) URL.revokeObjectURL(item.url);
   pdfToolState.resultBytes = null;
   pdfToolState.resultName = "";
+  pdfToolState.notice = "";
   pdfToolState.resultMime = "application/pdf";
   pdfToolState.renderedImages = [];
   document.querySelector("#pdfToolDownload")?.setAttribute("disabled", "");
@@ -702,8 +704,26 @@ async function handlePdfToolFiles(files) {
   if (valid.some((file) => !file.size)) { showToast(t("emptyFile"), true); return; }
   const multiple = ["merge-pdf", "images-to-pdf", "prepare-submission"].includes(route);
   const chosen = multiple ? [...pdfToolState.files, ...valid] : [valid[0]];
-  const bytes = isPdfFile(chosen[0]) ? new Uint8Array(await chosen[0].arrayBuffer()) : null;
-  if (bytes) { await ensurePdfLibraries(); await PDFDocument.load(bytes.slice()); }
+  // Reading and checking a large PDF takes a while: lock the form so "process"
+  // cannot be pressed before the file is ready, and report failures instead of
+  // leaving the page silently waiting.
+  setToolProgress(true, t("readingFile"));
+  try {
+    const bytes = isPdfFile(chosen[0]) ? new Uint8Array(await chosen[0].arrayBuffer()) : null;
+    if (bytes) {
+      await ensurePdfLibraries();
+      await PDFDocument.load(bytes.slice(), { updateMetadata: false });
+    }
+    await applyChosenToolFiles(chosen, bytes);
+  } catch (error) {
+    console.error(error);
+    showToast(t(/encrypt/i.test(String(error?.message || error)) ? "passwordProtected" : "pdfError"), true);
+  } finally {
+    setToolProgress(false);
+  }
+}
+
+async function applyChosenToolFiles(chosen, bytes) {
   resetPdfToolResult();
   pdfToolState.files = chosen;
   pdfToolState.file = chosen[0];
@@ -950,13 +970,56 @@ async function processCurrentPdfTool(formData) {
 
 async function processCompressPdf(formData) {
   const level = formData.get("level") || "medium";
-  if (level === "light") {
-    const pdfDoc = await PDFDocument.load(pdfToolState.bytes.slice());
-    pdfToolState.resultBytes = new Uint8Array(await pdfDoc.save({ useObjectStreams: true }));
-  } else {
-    pdfToolState.resultBytes = await rasterizePdfToPdf(pdfToolState.bytes, level === "strong" ? 0.58 : 0.76, level === "strong" ? 0.95 : 1.15);
-  }
+  const { compressPdf } = await import("./pdfCompress.js");
+  const result = await compressPdf(pdfToolState.bytes.slice(), level, {
+    onProgress: (done, total) => setToolProgressText(t("compressingImages").replace("{done}", done).replace("{total}", total)),
+  });
+  pdfToolState.resultBytes = result.bytes;
   pdfToolState.resultName = withSuffix(pdfToolState.file.name, "compressed");
+  if (!result.gained) pdfToolState.notice = t("alreadyOptimized");
+}
+
+// Embeds an image file at full quality. JPEG and PNG bytes go in unchanged (no
+// re-encoding); EXIF rotation is applied when drawing. Other formats, mirrored
+// photos and the optional compression go through a canvas.
+async function embedImageFile(pdf, file, { compress = false, maxInches = 11.7 } = {}) {
+  const isJpeg = /^image\/jpe?g$/.test(file.type);
+  if (!compress && isJpeg) {
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const orientation = jpegOrientation(bytes);
+    if ([1, 3, 6, 8].includes(orientation)) return { image: await pdf.embedJpg(bytes), orientation };
+  }
+  if (!compress && file.type === "image/png") return { image: await pdf.embedPng(new Uint8Array(await file.arrayBuffer())), orientation: 1 };
+  // The browser applies EXIF orientation when decoding into an <img>.
+  const element = await loadImage(await fileToDataUrl(file));
+  const width = element.naturalWidth || element.width;
+  const height = element.naturalHeight || element.height;
+  const size = compress ? targetSize(width, height, maxInches, 200) : { width, height };
+  const canvas = document.createElement("canvas");
+  canvas.width = size.width; canvas.height = size.height;
+  const context = canvas.getContext("2d");
+  context.fillStyle = "#ffffff";
+  context.fillRect(0, 0, size.width, size.height);
+  context.imageSmoothingQuality = "high";
+  context.drawImage(element, 0, 0, size.width, size.height);
+  const jpeg = await canvasToBytes(canvas, "image/jpeg", compress ? 0.85 : 0.95);
+  canvas.width = canvas.height = 1;
+  return { image: await pdf.embedJpg(jpeg), orientation: 1 };
+}
+
+// Draws an embedded image into a box, rotating for EXIF orientation 3, 6 and 8.
+function drawOrientedImage(page, image, orientation, box) {
+  const turned = orientation === 6 || orientation === 8;
+  const displayW = turned ? image.height : image.width;
+  const displayH = turned ? image.width : image.height;
+  const scale = Math.min(box.width / displayW, box.height / displayH);
+  const w = displayW * scale, h = displayH * scale;
+  const x = box.x + (box.width - w) / 2, y = box.y + (box.height - h) / 2;
+  if (orientation === 6) page.drawImage(image, { x, y: y + h, width: h, height: w, rotate: degrees(-90) });
+  else if (orientation === 8) page.drawImage(image, { x: x + w, y, width: h, height: w, rotate: degrees(90) });
+  else if (orientation === 3) page.drawImage(image, { x: x + w, y: y + h, width: w, height: h, rotate: degrees(180) });
+  else page.drawImage(image, { x, y, width: w, height: h });
+  return { displayW, displayH };
 }
 
 async function processImagesToPdf(formData) {
@@ -967,23 +1030,22 @@ async function processImagesToPdf(formData) {
   const orientation = formData.get("orientation");
   const margin = Number(formData.get("margin") || 0);
   const compress = formData.get("compressImages") === "on";
+  let index = 0;
   for (const item of pdfToolState.images) {
-    const imageData = await normalizeImageForPdf(item.file, compress ? 0.78 : 0.94);
-    const embedded = imageData.kind === "jpg" ? await pdf.embedJpg(imageData.bytes) : await pdf.embedPng(imageData.bytes);
-    const dims = embedded.scale(1);
-    let width = dims.width;
-    let height = dims.height;
-    if (pageSize !== "image") {
+    setToolProgressText(t("addingImages").replace("{done}", ++index).replace("{total}", pdfToolState.images.length));
+    const { image, orientation: exif } = await embedImageFile(pdf, item.file, { compress });
+    const turned = exif === 6 || exif === 8;
+    let width, height;
+    if (pageSize === "image") {
+      // Page sized to the photo at 150 DPI, so it prints at a sensible physical size.
+      [width, height] = (turned ? [image.height, image.width] : [image.width, image.height]).map((px) => (px / 150) * 72);
+    } else {
       [width, height] = pageSize === "letter" ? [612, 792] : [595.28, 841.89];
       if (orientation === "landscape") [width, height] = [height, width];
     }
     const page = pdf.addPage([width, height]);
-    const availableW = Math.max(20, width - margin * 2);
-    const availableH = Math.max(20, height - margin * 2);
-    const scale = Math.min(availableW / dims.width, availableH / dims.height);
-    const drawW = dims.width * scale;
-    const drawH = dims.height * scale;
-    page.drawImage(embedded, { x: (width - drawW) / 2, y: (height - drawH) / 2, width: drawW, height: drawH });
+    const m = pageSize === "image" ? 0 : margin;
+    drawOrientedImage(page, image, exif, { x: m, y: m, width: Math.max(20, width - m * 2), height: Math.max(20, height - m * 2) });
   }
   pdfToolState.resultBytes = new Uint8Array(await pdf.save());
   pdfToolState.resultName = "images-to-pdf.pdf";
@@ -1134,11 +1196,10 @@ async function processPrepareSubmission(formData) {
       const copied = await output.copyPages(source, source.getPageIndices());
       copied.forEach((page) => output.addPage(page));
     } else if (isImageFile(file)) {
-      const imageData = await normalizeImageForPdf(file, 0.76);
-      const embedded = imageData.kind === "jpg" ? await output.embedJpg(imageData.bytes) : await output.embedPng(imageData.bytes);
+      // 200 DPI on A4: sharp enough to print, small enough to upload to an office portal.
+      const { image, orientation } = await embedImageFile(output, file, { compress: true });
       const page = output.addPage([595.28, 841.89]);
-      const dims = embedded.scale(Math.min(535 / embedded.width, 780 / embedded.height));
-      page.drawImage(embedded, { x: (595.28 - dims.width) / 2, y: (841.89 - dims.height) / 2, width: dims.width, height: dims.height });
+      drawOrientedImage(page, image, orientation, { x: 30, y: 31, width: 535, height: 780 });
     }
   }
   pdfToolState.resultBytes = new Uint8Array(await output.save({ useObjectStreams: true }));
@@ -1182,7 +1243,8 @@ function showPdfToolResult() {
   const before = pdfToolState.file?.size ? `<span>${t("fileBefore")}: ${formatBytes(pdfToolState.file.size)}</span>` : "";
   const after = `<span>${t("fileAfter")}: ${formatBytes(pdfToolState.resultBytes.byteLength)}</span>`;
   result.hidden = false;
-  result.innerHTML = `<div class="result-summary">${icon("check", 20)} <strong>${t("done")}</strong>${before}${after}</div>`;
+  const notice = pdfToolState.notice ? `<p class="field-help">${icon("info", 15)} ${escapeHtml(pdfToolState.notice)}</p>` : "";
+  result.innerHTML = `<div class="result-summary">${icon("check", 20)} <strong>${t("done")}</strong>${before}${after}</div>${notice}`;
   downloadButton?.removeAttribute("disabled");
 }
 
@@ -1196,10 +1258,16 @@ async function downloadPdfToolResult() {
   if (pdfToolState.resultBytes) downloadBlob(new Blob([pdfToolState.resultBytes], { type: pdfToolState.resultMime || "application/pdf" }), pdfToolState.resultName);
 }
 
-function setToolProgress(show) {
+function setToolProgressText(text) {
+  const label = document.querySelector("#pdfToolProgress strong");
+  if (label) label.textContent = text;
+}
+
+function setToolProgress(show, text = t("processing")) {
   pdfToolState.busy = show;
   const progress = document.querySelector("#pdfToolProgress");
   if (progress) progress.hidden = !show;
+  setToolProgressText(text);
   document.querySelector("#pdfToolForm")?.setAttribute("aria-busy", String(show));
   const fieldset = document.querySelector("#pdfToolFieldset");
   if (fieldset) fieldset.disabled = show;
@@ -1252,23 +1320,6 @@ function parsePageSelection(value, total) {
   return parsePageRange(value, total).map((i) => i + 1);
 }
 
-async function normalizeImageForPdf(file, quality = 0.9) {
-  if (file.type === "image/png") return { kind: "png", bytes: new Uint8Array(await file.arrayBuffer()) };
-  return { kind: "jpg", bytes: await imageFileToJpegBytes(file, quality) };
-}
-
-async function imageFileToJpegBytes(file, quality = 0.9) {
-  const dataUrl = await fileToDataUrl(file);
-  const image = await loadImage(dataUrl);
-  const canvas = document.createElement("canvas");
-  canvas.width = image.naturalWidth || image.width;
-  canvas.height = image.naturalHeight || image.height;
-  const context = canvas.getContext("2d");
-  context.fillStyle = "#ffffff";
-  context.fillRect(0, 0, canvas.width, canvas.height);
-  context.drawImage(image, 0, 0);
-  return canvasToBytes(canvas, "image/jpeg", quality);
-}
 
 function loadImage(src) {
   return new Promise((resolve, reject) => {
