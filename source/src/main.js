@@ -2245,13 +2245,20 @@ async function renderCurrentPage() {
         return { bold: false, italic: false, serif: false, mono: false };
       }
     };
+    const readable = (value = "") => value.replace(/[\u0000-\u0008\u000b-\u001f\ufffd]/g, "");
+    editorState.unreadableGlyphs = textContent.items
+      .filter((item) => item.str && item.str !== readable(item.str))
+      .map((item) => {
+        const transform = pdfjsLib.Util.transform(viewport.transform, item.transform);
+        return { x: transform[4], width: item.width * viewport.scale, baseline: transform[5] };
+      });
     editorState.textItems = textContent.items
-      .filter((item) => item.str?.trim())
+      .filter((item) => readable(item.str).trim())
       .map((item) => {
         const transform = pdfjsLib.Util.transform(viewport.transform, item.transform);
         const fontSize = Math.max(4, Math.hypot(transform[2], transform[3]));
         return {
-          text: item.str,
+          text: readable(item.str),
           x: transform[4],
           y: transform[5] - fontSize,
           baseline: transform[5],
@@ -2483,8 +2490,14 @@ function editExistingTextAt(x, y) {
   const fontSize = group.fontSize;
   const coverTop = group.baseline - fontSize * 0.98;
   const coverBottom = group.baseline + fontSize * 0.27;
-  const cover = { left: group.x - 1.5, top: coverTop, width: group.width + 3, height: coverBottom - coverTop };
-  const colors = samplePageColors(cover);
+  const core = { left: group.x - 1.5, top: coverTop, width: group.width + 3, height: coverBottom - coverTop };
+  const colors = samplePageColors(core);
+  // Grow the cover over every bit of the old line's ink: dots, tails and marks often reach
+  // further than the font metrics say, most of all in Arabic.
+  const cover = fitCoverToInk(core, colors, group.baseline, fontSize);
+  const unclear = (editorState.unreadableGlyphs || []).some(
+    (glyph) => Math.abs(glyph.baseline - group.baseline) < fontSize && glyph.x + glyph.width > group.x - fontSize && glyph.x < group.x + group.width + fontSize,
+  );
   const mask = new Rect({
     ...cover,
     fill: colors.background,
@@ -2536,6 +2549,75 @@ function editExistingTextAt(x, y) {
   syncSelectionControls();
   recordHistory();
   loadEditorFont(object.fontFamily, { weight: object.fontWeight, style: object.fontStyle, text: group.text });
+  if (unclear) showToast(t("textUnclear"), true);
+}
+
+/**
+ * Extends a cover box to the ink of its line on the rendered page, without reaching into the
+ * lines above or below.
+ */
+function fitCoverToInk(core, colors, baseline, fontSize) {
+  const raster = editorState.pageRaster;
+  if (!raster) return core;
+  const hexRgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  const background = hexRgb(colors.background);
+  const text = hexRgb(colors.text);
+  const distance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+  const threshold = Math.max(40, distance(background, text) * 0.4);
+  const right = core.left + core.width;
+  let limitDown = baseline + fontSize * 0.62;
+  let limitUp = baseline - fontSize * 1.35;
+  for (const item of editorState.textItems) {
+    if (item.x > right || item.x + item.width < core.left) continue;
+    if (item.baseline > baseline + fontSize * 0.5) limitDown = Math.min(limitDown, item.baseline - item.fontSize * 0.8 - 1);
+    if (item.baseline < baseline - fontSize * 0.5) limitUp = Math.max(limitUp, item.baseline + item.fontSize * 0.3 + 1);
+  }
+  const side = fontSize * 0.35;
+  const r = raster.ratio;
+  const x0 = Math.max(0, Math.floor((core.left - side) * r));
+  const x1 = Math.min(raster.canvas.width, Math.ceil((right + side) * r));
+  const y0 = Math.max(0, Math.floor(Math.min(limitUp, core.top) * r));
+  const y1 = Math.min(raster.canvas.height, Math.ceil(Math.max(limitDown, core.top + core.height) * r));
+  if (x1 - x0 < 2 || y1 - y0 < 2) return core;
+  const data = raster.canvas.getContext("2d").getImageData(x0, y0, x1 - x0, y1 - y0).data;
+  const w = x1 - x0;
+  const inkAt = (px, py) => {
+    const i = ((py - y0) * w + (px - x0)) * 4;
+    return distance([data[i], data[i + 1], data[i + 2]], background) > threshold;
+  };
+  const rowInk = (py, a, b) => {
+    for (let px = a; px < b; px++) if (inkAt(px, py)) return true;
+    return false;
+  };
+  const columnInk = (px, a, b) => {
+    for (let py = a; py < b; py++) if (inkAt(px, py)) return true;
+    return false;
+  };
+  const coreLeft = Math.max(x0, Math.floor(core.left * r));
+  const coreRight = Math.min(x1, Math.ceil(right * r));
+  const coreTop = Math.max(y0, Math.floor(core.top * r));
+  const coreBottom = Math.min(y1, Math.ceil((core.top + core.height) * r));
+  // Small gaps are allowed (a dot under a letter is separate from it).
+  const gap = Math.max(2, Math.round(fontSize * 0.25 * r));
+  let bottom = coreBottom;
+  for (let py = coreBottom, last = coreBottom - 1; py < y1 && py - last <= gap; py++) {
+    if (rowInk(py, coreLeft, coreRight)) bottom = (last = py) + 1;
+  }
+  let top = coreTop;
+  for (let py = coreTop - 1, last = coreTop; py >= y0 && last - py <= gap; py--) {
+    if (rowInk(py, coreLeft, coreRight)) top = last = py;
+  }
+  let left = coreLeft;
+  for (let px = coreLeft - 1; px >= x0 && columnInk(px, top, bottom); px--) left = px;
+  let rightEdge = coreRight;
+  for (let px = coreRight; px < x1 && columnInk(px, top, bottom); px++) rightEdge = px + 1;
+  const pad = 1 / r;
+  return {
+    left: left / r - (left < coreLeft ? pad : 0),
+    top: top / r - (top < coreTop ? pad : 0),
+    width: (rightEdge - left) / r + (left < coreLeft ? pad : 0) + (rightEdge > coreRight ? pad : 0),
+    height: (bottom - top) / r + (top < coreTop ? pad : 0) + (bottom > coreBottom ? pad : 0),
+  };
 }
 
 /** Reads the background and text colours of an area of the rendered page. */

@@ -270,7 +270,8 @@
     "style_underline": "تسطير",
     "style_linethrough": "يتوسطه خط",
     "lineSpacing": "تباعد الأسطر",
-    "fillShape": "تعبئة الشكل"
+    "fillShape": "تعبئة الشكل",
+    "textUnclear": "بعض حروف هذا السطر محفوظة في الملف بدون معناها، فممكن تطلع ناقصة نقاط. راجع النص قبل الحفظ."
   },
   "de": {
     "language": "Deutsch",
@@ -543,7 +544,8 @@
     "style_underline": "Unterstrichen",
     "style_linethrough": "Durchgestrichen",
     "lineSpacing": "Zeilenabstand",
-    "fillShape": "Form füllen"
+    "fillShape": "Form füllen",
+    "textUnclear": "Einige Zeichen dieser Zeile sind in der Datei ohne Bedeutung gespeichert und können falsch erscheinen. Prüfen Sie den Text vor dem Speichern."
   },
   "en": {
     "language": "English",
@@ -816,6 +818,7 @@
     "style_underline": "Underline",
     "style_linethrough": "Strikethrough",
     "lineSpacing": "Line spacing",
-    "fillShape": "Fill shape"
+    "fillShape": "Fill shape",
+    "textUnclear": "Some letters on this line are stored without their meaning in the file and may come out wrong. Check the text before saving."
   }
 }
