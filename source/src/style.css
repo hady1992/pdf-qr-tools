@@ -2232,6 +2232,18 @@ html[dir="rtl"] .toast {
   transform: translateY(0);
 }
 
+/* In the editor the side panels sit at the edges: show messages centred over the page instead. */
+body.editor-loaded-mode .toast,
+html[dir="rtl"] body.editor-loaded-mode .toast {
+  right: auto;
+  left: 50%;
+  transform: translate(-50%, 12px);
+}
+
+body.editor-loaded-mode .toast.visible {
+  transform: translate(-50%, 0);
+}
+
 .toast.error {
   background: #8e3540;
 }

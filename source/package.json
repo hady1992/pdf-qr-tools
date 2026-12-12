@@ -7,10 +7,17 @@
     "dev": "vite --host 0.0.0.0",
     "build": "vite build --base=/ && node scripts/build-hostinger.mjs",
     "preview": "vite preview --host 0.0.0.0",
-    "test": "node --test tests/pdfOperations.test.js tests/prerender.test.js tests/imageUtils.test.js",
+    "test": "node --test tests/pdfOperations.test.js tests/prerender.test.js tests/imageUtils.test.js tests/pdfTextRemoval.test.js tests/bidiRuns.test.js",
     "test:browser": "playwright test"
   },
   "dependencies": {
+    "@fontsource/arimo": "^5.3.1",
+    "@fontsource/cairo": "^5.3.1",
+    "@fontsource/cousine": "^5.3.1",
+    "@fontsource/noto-naskh-arabic": "^5.3.1",
+    "@fontsource/tinos": "^5.3.1",
+    "@pdf-lib/fontkit": "^1.1.1",
+    "bidi-js": "^1.1.0",
     "fabric": "^6.7.1",
     "fflate": "^0.8.3",
     "pdf-lib": "^1.17.1",

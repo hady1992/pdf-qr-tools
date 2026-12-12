@@ -228,7 +228,7 @@ test("compression keeps physical page dimensions; redaction removes underlying t
   expect(await textInPdf(page, redacted.bytes)).toEqual(["", "", ""]);
 });
 
-test("editor adds text and images; replacing original text removes its hidden copy", async ({ page }) => {
+test("editor saves added text as real text, shapes as vectors and pictures at full size", async ({ page }) => {
   await page.goto("/en/editor");
   await page.locator("#pdfInput").setInputFiles(upload());
   await expect(page.locator(".upper-canvas")).toBeVisible();
@@ -236,21 +236,50 @@ test("editor adds text and images; replacing original text removes its hidden co
   await page.locator('[data-tool="text"]').click();
   await page.locator(".upper-canvas").click({ position: { x: 110, y: 150 } });
   await page.keyboard.type("Added note"); await page.keyboard.press("Escape");
+  await page.locator('[data-tool="text"]').click();
+  await page.locator(".upper-canvas").click({ position: { x: 110, y: 260 } });
+  await page.keyboard.type("مرحبا ١٢٣"); await page.keyboard.press("Escape");
+  await page.locator('[data-tool="rectangle"]').click();
+  await page.locator('[data-tool="draw"]').click();
+  const box = await page.locator(".upper-canvas").boundingBox();
+  await page.mouse.move(box.x + 60, box.y + 400); await page.mouse.down();
+  await page.mouse.move(box.x + 200, box.y + 430, { steps: 6 }); await page.mouse.up();
   await page.locator("#editorImageInput").setInputFiles(image);
+  await expect(page.locator("#documentStatus")).toHaveClass(/changed/);
   const pending = page.waitForEvent("download"); await page.locator("#downloadPdfButton").click();
   const annotated = await fs.readFile(await (await pending).path());
-  expect(await textInPdf(page, annotated)).toEqual(["PAGE ONE", "PAGE TWO", "PAGE THREE"]);
-  await page.reload();
+  const texts = await textInPdf(page, annotated);
+  expect(texts[0]).toContain("PAGE ONE");
+  expect(texts[0]).toContain("Added note");
+  expect(texts[0].replace(/\s+/g, "")).toContain("مرحبا");
+  expect(texts[0]).toContain("١٢٣");
+  expect(texts.slice(1)).toEqual(["PAGE TWO", "PAGE THREE"]);
+  // The only picture is the inserted one, kept at its own size: text, shapes and ink are vectors.
+  expect((await pdfImages(annotated)).map((img) => `${img.w}x${img.h}`)).toEqual(["1x1"]);
+  // Fonts are embedded, so the text looks the same everywhere.
+  const { PDFDict, PDFName } = await import("pdf-lib");
+  const embeddedFonts = [...(await PDFDocument.load(annotated)).context.enumerateIndirectObjects()].filter(([, o]) => o instanceof PDFDict && o.has(PDFName.of("FontFile2")));
+  expect(embeddedFonts.length).toBeGreaterThan(0);
+});
+
+test("editing existing text replaces the clicked word in place and removes the old one", async ({ page }) => {
+  await page.goto("/en/editor");
   await page.locator("#pdfInput").setInputFiles(upload());
   await expect(page.locator(".upper-canvas")).toBeVisible();
+  await expect(page.locator("#editorLoading")).not.toHaveClass(/visible/);
   await page.locator('[data-tool="editExisting"]').click();
-  // Coordinate scales with the displayed PDF image, independent of fit-to-width zoom.
+  // "PAGE ONE": Helvetica 24 pt at x 40, baseline 530 on a 400 × 600 pt page; "ONE" spans x 113–165.
   const bounds = await page.locator(".upper-canvas").boundingBox();
-  await page.locator(".upper-canvas").click({ position: { x: bounds.width * .18, y: bounds.height * .098 } });
-  await page.keyboard.press("ControlOrMeta+A"); await page.keyboard.type("REPLACED"); await page.keyboard.press("Escape");
+  const k = bounds.width / 400;
+  await page.locator(".upper-canvas").click({ position: { x: 135 * k, y: (600 - 530 - 8) * k } });
+  await page.keyboard.type("TWO-X"); await page.keyboard.press("Escape");
+  await expect(page.locator("#fontFamily")).toHaveValue("arimo");
   const download = page.waitForEvent("download"); await page.locator("#downloadPdfButton").click();
   const changed = await fs.readFile(await (await download).path());
-  expect(await textInPdf(page, changed)).toEqual(["", "PAGE TWO", "PAGE THREE"]);
+  expect(await textInPdf(page, changed)).toEqual(["PAGE TWO-X", "PAGE TWO", "PAGE THREE"]);
+  expect(await pdfImages(changed)).toEqual([]);
+  // The covered area is the page's own white, not a grey or tinted box.
+  expect(await pixelAt(page, changed, 0.62, (600 - 530 + 4) / 600)).toEqual([255, 255, 255]);
 });
 
 // ---- image quality and compression -------------------------------------------------
