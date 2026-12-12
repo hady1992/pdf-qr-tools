@@ -1,6 +1,6 @@
-const BUILD_ID = "07b2071a9eb8";
+const BUILD_ID = "677d19798966";
 const CACHE_NAME = "pdf-studio-" + BUILD_ID;
-const APP_SHELL = ["/","/index.html","/manifest.webmanifest","/favicon.svg","/assets/editorExport-S37P21Tk.js","/assets/index-CqkIG7Un.css","/assets/index-DezNaOJE.js","/assets/index-DS3H680C.js","/assets/index.min-BWh4vzuQ.js","/assets/pdf-B75MOh95.js","/assets/pdf.worker.min-B7BB9YL5.js","/assets/pdf.worker.min-iDqQPrd3.mjs","/assets/pdfCompress-DrU6saEu.js","/assets/pdfTextRemoval-B1xGL-7g.js"];
+const APP_SHELL = ["/","/index.html","/manifest.webmanifest","/favicon.svg","/assets/editorExport-DfNbgW-t.js","/assets/index-CjQMtxqz.css","/assets/index-DBOf2COr.js","/assets/index-DezNaOJE.js","/assets/index.min-BWh4vzuQ.js","/assets/pdf-B75MOh95.js","/assets/pdf.worker.min-B7BB9YL5.js","/assets/pdf.worker.min-iDqQPrd3.mjs","/assets/pdfCompress-Cxm9O2z9.js","/assets/pdfTextRemoval-B1xGL-7g.js"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL)).then(() => self.skipWaiting()));
