@@ -76,7 +76,8 @@ export function markupRects(items, start, end, kind, wordSpan) {
       const dy = point.y < top ? top - point.y : point.y > bottom ? point.y - bottom : 0;
       const dx = point.x < line.left ? line.left - point.x : point.x > line.right ? point.x - line.right : 0;
       const distance = dy * 3 + dx;
-      if (dy <= line.fontSize * 0.8 && dx <= line.fontSize * 3 && distance < bestDistance) { best = index; bestDistance = distance; }
+      // Dragging past the end of a line is normal, so sideways distance is allowed generously.
+      if (dy <= line.fontSize * 0.8 && dx <= line.fontSize * 15 && distance < bestDistance) { best = index; bestDistance = distance; }
     });
     return best;
   };

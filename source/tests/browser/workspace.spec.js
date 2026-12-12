@@ -282,6 +282,61 @@ test("editing existing text replaces the clicked word in place and removes the o
   expect(await pixelAt(page, changed, 0.62, (600 - 530 + 4) / 600)).toEqual([255, 255, 255]);
 });
 
+test("editor tools: dragged shapes, text boxes, text markup and stamps survive page changes", async ({ page }) => {
+  const errors = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await page.goto("/en/editor");
+  await page.locator("#pdfInput").setInputFiles(upload());
+  await expect(page.locator(".upper-canvas")).toBeVisible();
+  await expect(page.locator("#editorLoading")).not.toHaveClass(/visible/);
+  const canvas = page.locator(".upper-canvas");
+  await canvas.scrollIntoViewIfNeeded();
+  const b = await canvas.boundingBox();
+  const k = b.width / 400; // sample pages are 400 × 600 pt
+  const drag = async (x1, y1, x2, y2) => {
+    await page.mouse.move(b.x + x1 * k, b.y + y1 * k);
+    await page.mouse.down();
+    for (let i = 1; i <= 5; i++) await page.mouse.move(b.x + (x1 + ((x2 - x1) * i) / 5) * k, b.y + (y1 + ((y2 - y1) * i) / 5) * k);
+    await page.mouse.up();
+  };
+  // A filled rectangle exactly where it was dragged.
+  await page.locator("#shapeFill").check();
+  await page.locator('[data-tool="rectangle"]').click();
+  await drag(200, 300, 300, 360);
+  // A text box: the text wraps to its width.
+  await page.locator('[data-tool="text"]').click();
+  await drag(40, 150, 200, 160);
+  await page.keyboard.type("Wrapped words stay inside the box that was dragged out here.");
+  await page.keyboard.press("Escape");
+  // Underline "PAGE ONE" (baseline 530 from the bottom) by dragging across it, then add a check mark.
+  await page.locator('[data-tool="markUnderline"]').click();
+  await drag(42, 62, 160, 63);
+  await page.locator('[data-tool="check"]').click();
+  await page.mouse.click(b.x + 60 * k, b.y + 420 * k);
+  // Adding a page keeps everything editable instead of flattening it.
+  await page.locator('[data-tool="select"]').click();
+  await page.locator("#pageMenuButton").click();
+  await page.locator("#addBlankPageButton").click();
+  await expect(page.locator("#totalPages")).toHaveText("4");
+  await expect(page.locator("#currentPage")).toHaveText("2");
+  await page.locator("#previousPage").click();
+  await expect(page.locator("#currentPage")).toHaveText("1");
+  await page.locator("#undoButton").click(); // the check mark
+  const download = page.waitForEvent("download"); await page.locator("#downloadPdfButton").click();
+  const bytes = await fs.readFile(await (await download).path());
+  const texts = await textInPdf(page, bytes);
+  expect(texts).toHaveLength(4);
+  expect(texts[0]).toContain("PAGE ONE");
+  expect(texts[0]).toContain("Wrapped words");
+  expect(texts[1]).toBe("");
+  expect(texts[2]).toBe("PAGE TWO");
+  expect(await pdfImages(bytes)).toEqual([]);
+  expect(await pixelAt(page, bytes, 250 / 400, 330 / 600)).toEqual([253, 230, 138]);
+  // Undo still works on page 1 after the reload: the check mark is gone.
+  expect(await pixelAt(page, bytes, 60 / 400, 420 / 600)).toEqual([255, 255, 255]);
+  expect(errors).toEqual([]);
+});
+
 // ---- image quality and compression -------------------------------------------------
 async function makeJpeg(page, w, h, { quality = 0.92, marker = false } = {}) {
   const b64 = await page.evaluate(async ([w, h, q, marker]) => {

@@ -51,6 +51,11 @@ test("right-to-left lines start on the right", () => {
   assert.deepEqual(rects.map((r) => [r.left, r.left + r.width]), [[0, 24], [14, 38]]);
 });
 
+test("dragging past the end of the line still marks the line", () => {
+  const rects = markupRects(words([0, 14, 28], 100), { x: 2, y: 96 }, { x: 140, y: 97 }, "strike", wordSpan);
+  assert.deepEqual([rects[0].left, rects[0].left + rects[0].width], [0, 38]);
+});
+
 test("no text near the drag returns null", () => {
   assert.equal(markupRects(words([0, 14], 100), { x: 300, y: 400 }, { x: 320, y: 420 }, "highlight", wordSpan), null);
 });

@@ -3799,3 +3799,25 @@ body.editor-loaded-mode .editor-statusbar {
     grid-column: 1 / -1;
   }
 }
+
+.text-style-group .align-button svg { pointer-events: none; }
+.check-label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.signature-modal { width: min(620px, calc(100vw - 32px)); }
+.signature-pad {
+  position: relative;
+  margin: 14px 0 10px;
+  border: 1px dashed var(--line);
+  border-radius: 12px;
+  background: #fff;
+  overflow: hidden;
+  touch-action: none;
+}
+.signature-pad canvas { display: block; }
+.signature-line {
+  position: absolute;
+  inset-inline: 28px;
+  bottom: 42px;
+  border-bottom: 1px solid #c9d3d1;
+  pointer-events: none;
+}
+.signature-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }

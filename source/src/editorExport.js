@@ -232,6 +232,7 @@ class PageWriter {
     const covers = (face, code) => faceCovers(face, code) && metrics[chain.indexOf(face)].metrics.hasGlyphForCodePoint(code);
     const pickFace = (code) => chain.find((face) => covers(face, code)) || chain.find((face) => faceCovers(face, code)) || chain[0];
     const size = object.fontSize;
+    const wantsItalic = object.fontStyle === "italic" || object.fontStyle === "oblique";
 
     this.push(pushGraphicsState(), concatTransformationMatrix(...matrix));
     const background = parseColor(object.backgroundColor);
@@ -254,7 +255,8 @@ class PageWriter {
       const baseline = top + lineTops + object.getHeightOfLineImpl(i) * (1 - object._fontSizeFraction);
       lineTops += object.getHeightOfLine(i);
       const target = object.getLineWidth(i);
-      const start = left + object._getLineLeftOffset(i);
+      // Fabric measures right-to-left lines from their right edge.
+      const start = left + object._getLineLeftOffset(i) - (object.direction === "rtl" ? target : 0);
       if (lineText.trim()) {
         const runs = visualRuns(lineText, object.direction === "rtl" ? "rtl" : "ltr", pickFace);
         const fonts = await Promise.all(runs.map((run) => this.pdfFont(run.face)));
@@ -266,7 +268,9 @@ class PageWriter {
         let x = squeeze === 1 ? start + (target - total) * (align === "center" ? 0.5 : align === "right" ? 1 : 0) : start;
         runs.forEach((run, r) => {
           if (run.text) {
-            this.push(beginText(), setFontAndSize(fonts[r].key, size), setCharacterSqueeze(squeeze * 100), setTextMatrix(1, 0, 0, -1, x, baseline), showText(fonts[r].pdfFont.encodeText(run.text)), endText());
+            // Fonts without an italic face are slanted, as the browser does on screen.
+            const slant = wantsItalic && run.face.style !== "italic" ? 0.2 : 0;
+            this.push(beginText(), setFontAndSize(fonts[r].key, size), setCharacterSqueeze(squeeze * 100), setTextMatrix(1, 0, slant, -1, x, baseline), showText(fonts[r].pdfFont.encodeText(run.text)), endText());
           }
           x += widths[r] * squeeze;
         });

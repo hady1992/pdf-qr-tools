@@ -140,6 +140,11 @@ const iconPaths = {
   settings: '<path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 .6 1.7 1.7 0 0 0-.4 1.1V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 8.5 19.4a1.7 1.7 0 0 0-1.88.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-.6-1 1.7 1.7 0 0 0-1.1-.4H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 8.5a1.7 1.7 0 0 0-.34-1.88l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-.6 1.7 1.7 0 0 0 .4-1.1V3a2 2 0 1 1 4 0v.09A1.7 1.7 0 0 0 15.5 4.6a1.7 1.7 0 0 0 1.88-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9c.14.36.35.7.6 1 .28.31.67.49 1.09.5H21a2 2 0 1 1 0 4h-.09A1.7 1.7 0 0 0 19.4 15z"/>',
   maximize: '<path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/>',
   check: '<path d="m20 6-11 11-5-5"/>',
+  bold: '<path d="M7 5h6a3.5 3.5 0 0 1 0 7H7zM7 12h7a3.5 3.5 0 0 1 0 7H7z"/>',
+  italic: '<path d="M19 4h-9M14 20H5M15 4 9 20"/>',
+  underline: '<path d="M6 4v6a6 6 0 0 0 12 0V4"/><path d="M4 20h16"/>',
+  strike: '<path d="M16 6.5A4 4 0 0 0 12 4c-2.5 0-4 1.5-4 3.5 0 1.4.9 2.4 2.6 3"/><path d="M4 12h16"/><path d="M8 17.5a4 4 0 0 0 4 2.5c2.5 0 4-1.5 4-3.5"/>',
+  signature: '<path d="M3 17c3-1 4-7 6-7s0 7 3 7 3-4 5-4 2 3 4 3"/><path d="M3 21h18"/>',
   sparkle: '<path d="m12 3-1.9 4.6L5.5 9.5l4.6 1.9L12 16l1.9-4.6 4.6-1.9-4.6-1.9z"/><path d="M5 3v4M3 5h4M19 17v4M17 19h4"/>',
   clock: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
   search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
@@ -187,11 +192,24 @@ const editorState = {
   eraseChanged: false,
   clipboardObject: null,
   pageRaster: null,
+  drag: null, // shape, text box or markup being dragged out
+  signature: null, // last drawn signature (pad JSON), reused while the page is open
+  signatureColor: "#1d3b8f",
+  signaturePad: null,
   text: {
     family: null, // font key from EDITOR_FONTS; chosen by site language on first use
     size: 16, // points
     color: "#153232",
     align: "left",
+    bold: false,
+    italic: false,
+    underline: false,
+    linethrough: false,
+    lineHeight: 1.16,
+  },
+  shape: {
+    filled: false,
+    fill: "#fde68a",
   },
   pen: {
     color: "#0d7c73",
@@ -1497,7 +1515,7 @@ function editorTemplate() {
               : emptyEditorTemplate()
           }
           <div class="editor-loading" id="editorLoading"><div class="loading-card"><div class="spinner"></div><strong id="loadingText">${t("loadingPdf")}</strong></div></div>
-          ${hasPdf ? `${splitModalTemplate()}${deletePageModalTemplate()}` : ""}
+          ${hasPdf ? `${splitModalTemplate()}${deletePageModalTemplate()}${signatureModalTemplate()}` : ""}
         </section>
       </div>
     </main>
@@ -1556,6 +1574,28 @@ function splitModalTemplate() {
   `;
 }
 
+function signatureModalTemplate() {
+  return `
+    <div class="modal-backdrop" id="signatureModal" hidden>
+      <div class="modal-card signature-modal" role="dialog" aria-modal="true" aria-labelledby="signatureModalTitle">
+        <button class="modal-close" id="closeSignatureModal" aria-label="${t("cancel")}">${icon("close", 18)}</button>
+        <h2 id="signatureModalTitle">${t("signatureTitle")}</h2>
+        <p>${t("signatureCopy")}</p>
+        <div class="signature-pad" id="signaturePadWrap"><canvas id="signaturePad"></canvas><span class="signature-line"></span></div>
+        <div class="signature-tools">
+          <div class="color-control"><input id="signatureColor" type="color" value="${editorState.signatureColor}" aria-label="${t("penColor")}"></div>
+          <button class="button secondary small" id="clearSignaturePad">${icon("eraser", 16)} ${t("clearSignature")}</button>
+          <button class="button secondary small" id="uploadSignatureButton">${icon("upload", 16)} ${t("uploadSignature")}</button>
+        </div>
+        <div class="modal-actions">
+          <button class="button secondary" id="cancelSignature">${t("cancel")}</button>
+          <button class="button primary" id="insertSignature">${icon("check", 17)} ${t("insertSignature")}</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
 function deletePageModalTemplate() {
   return `
     <div class="modal-backdrop" id="deletePageModal" hidden>
@@ -1588,6 +1628,15 @@ function editorCenterTemplate() {
         ${toolButton("circle", "circle", "circle")}
         ${toolButton("line", "line", "line")}
         ${toolButton("arrow", "arrow", "arrow")}
+        <span class="ribbon-divider"></span>
+        ${toolButton("markHighlight", "highlight", "highlightText")}
+        ${toolButton("markUnderline", "underline", "underlineText")}
+        ${toolButton("markStrike", "strike", "strikeText")}
+        <span class="ribbon-divider"></span>
+        ${toolButton("signature", "signature", "signature")}
+        ${toolButton("date", "calendar", "dateStamp")}
+        ${toolButton("check", "check", "checkMark")}
+        ${toolButton("cross", "close", "crossMark")}
         <span class="ribbon-divider"></span>
         <button class="tool-button" id="deleteButton">${icon("trash", 18)}<span>${t("delete")}</span></button>
         <button class="tool-button" id="undoButton">${icon("undo", 18)}<span>${t("undo")}</span></button>
@@ -1634,7 +1683,15 @@ function propertiesPanelTemplate() {
           </select>
         </div>
         <div class="field"><label for="fontSize">${t("fontSize")} (pt)</label><input id="fontSize" type="number" min="4" max="144" step="0.5" value="${editorState.text.size}"></div>
+        <div class="field"><label>${t("textStyle")}</label>
+          <div class="alignment-group text-style-group">
+            ${["bold", "italic", "underline", "linethrough"].map((style) => `<button class="align-button ${editorState.text[style] ? "active" : ""}" data-text-style="${style}" title="${t(`style_${style}`)}" aria-label="${t(`style_${style}`)}" aria-pressed="${Boolean(editorState.text[style])}">${icon(style === "linethrough" ? "strike" : style, 17)}</button>`).join("")}
+          </div>
+        </div>
         <div class="field"><label>${t("textColor")}</label><div class="color-control"><input id="textColor" type="color" value="${editorState.text.color}"><span id="textColorValue">${editorState.text.color}</span></div></div>
+        <div class="field"><label for="lineHeight">${t("lineSpacing")}</label>
+          <select id="lineHeight">${[["1", "1.0"], ["1.16", "1.15"], ["1.5", "1.5"], ["2", "2.0"]].map(([value, label]) => `<option value="${value}" ${String(editorState.text.lineHeight) === value ? "selected" : ""}>${label}</option>`).join("")}</select>
+        </div>
         <div class="field"><label>${t("alignment")}</label>
           <div class="alignment-group">
             <button class="align-button ${editorState.text.align === "left" ? "active" : ""}" data-align="left">${icon("alignLeft", 18)}</button>
@@ -1653,6 +1710,7 @@ function propertiesPanelTemplate() {
       <div class="property-section">
         <div class="property-title">${t("objectSettings")}</div>
         <div class="field"><label>${t("objectColor")}</label><div class="color-control"><input id="objectColor" type="color" value="#0d7c73"><span id="objectColorValue">#0d7c73</span></div></div>
+        <div class="field"><label class="check-label"><input id="shapeFill" type="checkbox" ${editorState.shape.filled ? "checked" : ""}> ${t("fillShape")}</label><div class="color-control"><input id="fillColor" type="color" value="${editorState.shape.fill}"><span id="fillColorValue">${editorState.shape.fill}</span></div></div>
         <div class="field"><label for="objectOpacity">${t("opacity")} · <span id="objectOpacityValue">100%</span></label><input id="objectOpacity" type="range" min="10" max="100" value="100"></div>
         <div class="selection-hint">${t("selectionHint")}</div>
       </div>
@@ -1905,13 +1963,13 @@ function bindEditorEvents() {
 
   document.querySelectorAll("[data-tool]").forEach((button) =>
     button.addEventListener("click", () => {
-      if (button.dataset.tool === "text") {
-        setActiveTool("text", false);
-        showToast(t("textHint"));
+      const tool = button.dataset.tool;
+      if (tool === "signature") {
+        openSignatureModal();
         return;
       }
-      setActiveTool(button.dataset.tool);
-      if (button.dataset.tool === "editExisting") showToast(t("editExistingHint"));
+      setActiveTool(tool);
+      if (["text", "editExisting"].includes(tool)) showToast(t(tool === "text" ? "textHint" : "editExistingHint"));
     }),
   );
   document.querySelector("#deleteButton")?.addEventListener("click", deleteSelectedObject);
@@ -1938,6 +1996,7 @@ function bindEditorEvents() {
     if (event.target.id === "deletePageModal") closeDeletePageModal();
   });
   document.querySelector("#confirmDeletePage")?.addEventListener("click", performDeleteCurrentPage);
+  bindSignatureEvents();
   bindPropertyEvents();
 }
 
@@ -1965,6 +2024,43 @@ function bindPropertyEvents() {
     fontSize.value = editorState.text.size;
     updateSelectedText({ fontSize: ptToPx(editorState.text.size) });
   });
+  // Style and alignment buttons must not take the focus from the text being typed.
+  document.querySelectorAll("[data-text-style], [data-align]").forEach((button) => button.addEventListener("mousedown", (event) => event.preventDefault()));
+  document.querySelectorAll("[data-text-style]").forEach((button) =>
+    button.addEventListener("click", async () => {
+      const style = button.dataset.textStyle;
+      const active = editorState.canvas?.getActiveObject();
+      const on = isTextObject(active) ? !textStyleOn(active, style) : !editorState.text[style];
+      editorState.text[style] = on;
+      button.classList.toggle("active", on);
+      button.setAttribute("aria-pressed", String(on));
+      const properties = textStyleProperties(style, on);
+      if (isTextObject(active) && (style === "bold" || style === "italic")) {
+        await loadEditorFont(active.fontFamily, { weight: properties.fontWeight ?? active.fontWeight, style: properties.fontStyle ?? active.fontStyle, text: active.text });
+        fabricCache?.clearFontCache();
+      }
+      updateSelectedText(properties);
+    }),
+  );
+  document.querySelector("#lineHeight")?.addEventListener("change", (event) => {
+    editorState.text.lineHeight = Number(event.target.value) || 1.16;
+    updateSelectedText({ lineHeight: editorState.text.lineHeight });
+  });
+  document.querySelector("#shapeFill")?.addEventListener("change", (event) => {
+    editorState.shape.filled = event.target.checked;
+    updateSelectedShapeFill();
+  });
+  document.querySelector("#fillColor")?.addEventListener("input", (event) => {
+    editorState.shape.fill = event.target.value;
+    setText("#fillColorValue", event.target.value);
+    const filled = document.querySelector("#shapeFill");
+    if (filled && !filled.checked) {
+      filled.checked = true;
+      editorState.shape.filled = true;
+    }
+    updateSelectedShapeFill(false);
+  });
+  document.querySelector("#fillColor")?.addEventListener("change", recordHistory);
   textColor?.addEventListener("input", () => {
     editorState.text.color = textColor.value;
     setText("#textColorValue", textColor.value);
@@ -2044,7 +2140,7 @@ async function loadSamplePdf() {
   }
 }
 
-async function loadPdfBytes(bytes, fileName, preferredPage = 1) {
+async function loadPdfBytes(bytes, fileName, preferredPage = 1, keep = null) {
   await ensurePdfLibraries();
   await loadEditorFont(fontFamilyStack(textFamily()), { text: "Aa أب 1" });
   const assetBase = new URL("./", document.baseURI);
@@ -2067,13 +2163,30 @@ async function loadPdfBytes(bytes, fileName, preferredPage = 1) {
   editorState.currentPage = Math.max(1, Math.min(preferredPage, pdf.numPages));
   editorState.zoom = 1;
   editorState.fitOnNextRender = true;
-  editorState.pageStates.clear();
-  editorState.histories.clear();
+  editorState.pageStates = keep?.pageStates || new Map();
+  editorState.histories = keep?.histories || new Map();
   editorState.activeTool = "select";
-  editorState.dirty = false;
-  editorState.status = "ready";
+  editorState.dirty = Boolean(keep);
+  editorState.status = keep ? "changed" : "ready";
   await renderApp();
-  showToast(t("pdfLoaded"));
+  if (!keep) showToast(t("pdfLoaded"));
+}
+
+/** Page numbers of kept edits after pages are inserted (by > 0) or removed (by < 0) at `from`. */
+function shiftPageMap(map, from, by) {
+  const shifted = new Map();
+  for (const [page, value] of map) {
+    if (by < 0 && page >= from && page < from - by) continue;
+    shifted.set(page >= from ? page + by : page, value);
+  }
+  return shifted;
+}
+
+/** Reloads changed page structure while every added object stays editable on its page. */
+async function reloadKeepingEdits(output, page, from, by) {
+  saveCurrentPageState();
+  const keep = { pageStates: shiftPageMap(editorState.pageStates, from, by), histories: shiftPageMap(editorState.histories, from, by) };
+  await loadPdfBytes(output, editorState.fileName, page, keep);
 }
 
 async function renderEditorDocument() {
@@ -2197,7 +2310,10 @@ function bindFabricEvents() {
     if (editorState.activeTool === "highlight") event.path?.set({ globalCompositeOperation: "multiply" });
     recordHistory();
   });
-  canvas.on("text:changed", recordHistory);
+  canvas.on("text:changed", (event) => {
+    applyTextDirection(event.target);
+    recordHistory();
+  });
   canvas.on("selection:created", syncSelectionControls);
   canvas.on("selection:updated", syncSelectionControls);
   canvas.on("selection:cleared", resetSelectionControls);
@@ -2209,9 +2325,16 @@ function bindFabricEvents() {
       eraseObjectsAt(pointer.x, pointer.y);
       return;
     }
-    if (editorState.activeTool === "text" && !event.target) {
+    const tool = editorState.activeTool;
+    if (DRAG_TOOLS.has(tool) && !(tool === "text" && event.target)) {
       const pointer = canvas.getScenePoint(event.e);
-      addText(pointer.x, pointer.y);
+      editorState.drag = { tool, start: { x: pointer.x, y: pointer.y }, end: { x: pointer.x, y: pointer.y }, preview: null };
+      return;
+    }
+    if (STAMP_TOOLS.has(tool)) {
+      const pointer = canvas.getScenePoint(event.e);
+      placeStamp(tool, pointer.x, pointer.y);
+      return;
     }
     if (editorState.activeTool === "editExisting" && !event.target) {
       const pointer = canvas.getScenePoint(event.e);
@@ -2219,11 +2342,27 @@ function bindFabricEvents() {
     }
   });
   canvas.on("mouse:move", (event) => {
+    if (editorState.drag) {
+      const pointer = canvas.getScenePoint(event.e);
+      editorState.drag.end = { x: pointer.x, y: pointer.y };
+      editorState.drag.shift = event.e.shiftKey;
+      updateDragPreview();
+      return;
+    }
     if (editorState.activeTool !== "eraser" || !editorState.isErasing) return;
     const pointer = canvas.getScenePoint(event.e);
     eraseObjectsAt(pointer.x, pointer.y);
   });
-  canvas.on("mouse:up", () => {
+  canvas.on("mouse:up", (event) => {
+    if (editorState.drag) {
+      if (event.e) {
+        const pointer = canvas.getScenePoint(event.e);
+        editorState.drag.end = { x: pointer.x, y: pointer.y };
+        editorState.drag.shift = event.e.shiftKey;
+      }
+      finishDrag();
+      return;
+    }
     if (editorState.activeTool !== "eraser") return;
     editorState.isErasing = false;
     if (editorState.eraseChanged) {
@@ -2293,19 +2432,17 @@ function setActiveTool(tool, addShape = true) {
 
   canvas.isDrawingMode = tool === "draw" || tool === "highlight";
   canvas.selection = tool === "select";
-  canvas.defaultCursor = tool === "eraser" ? "crosshair" : tool === "text" || tool === "editExisting" ? "text" : tool === "select" ? "default" : "crosshair";
+  canvas.defaultCursor = tool === "text" || tool === "editExisting" ? "text" : tool === "select" ? "default" : "crosshair";
+  // Objects can be picked only with tools that work on them; the rest draw over anything.
+  const picks = ["select", "text", "editExisting"].includes(tool);
   canvas.forEachObject((object) => {
-    object.selectable = tool !== "eraser" && !canvas.isDrawingMode;
-    object.evented = tool !== "eraser" && !canvas.isDrawingMode;
+    const isCover = object.type === "rect" && object.replacementMaskId;
+    object.selectable = picks && !isCover;
+    object.evented = picks && !isCover;
   });
   configureDrawingBrush();
   canvas.discardActiveObject();
   canvas.requestRenderAll();
-
-  if (addShape && ["rectangle", "circle", "line", "arrow"].includes(tool)) {
-    addShapeObject(tool);
-    setActiveTool("select", false);
-  }
 }
 
 function updateToolContext(tool) {
@@ -2320,6 +2457,12 @@ function updateToolContext(tool) {
     circle: ["circle", "shapeHint"],
     line: ["line", "shapeHint"],
     arrow: ["arrow", "shapeHint"],
+    markHighlight: ["highlightText", "markTextHint"],
+    markUnderline: ["underlineText", "markTextHint"],
+    markStrike: ["strikeText", "markTextHint"],
+    date: ["dateStamp", "stampHint"],
+    check: ["checkMark", "stampHint"],
+    cross: ["crossMark", "stampHint"],
   };
   const [labelKey, hintKey] = hints[tool] || hints.select;
   setText("#activeToolLabel", t(labelKey));
@@ -2372,6 +2515,7 @@ function editExistingTextAt(x, y) {
   // Put the new baseline exactly on the old one.
   object.set("top", group.baseline - object.getHeightOfLineImpl(0) * (1 - object._fontSizeFraction));
   object.replacementMaskId = maskId;
+  applyTextDirection(object);
   canvas.add(mask);
   canvas.add(object);
   canvas.setActiveObject(object);
@@ -2512,16 +2656,25 @@ function findPdfTextItemAt(x, y) {
 
 let measureContext;
 /** Index of the character at clickX inside a text item, measured with a matching font. */
+/** Width of text in the font the editor would use for this item. */
+function itemMeasure(item) {
+  measureContext ||= document.createElement("canvas").getContext("2d");
+  const key = hasArabic(item.text) ? (item.font?.serif ? "naskh" : "cairo") : item.font?.mono ? "cousine" : item.font?.serif ? "tinos" : "arimo";
+  const font = `${item.font?.italic ? "italic " : ""}${item.font?.bold ? "bold " : ""}${item.fontSize}px ${fontFamilyStack(key)}`;
+  return (value) => {
+    measureContext.font = font;
+    return measureContext.measureText(value).width;
+  };
+}
+
 function charIndexAt(item, clickX) {
   const text = item.text;
   let ratio = Math.max(0, Math.min(1, (clickX - item.x) / (item.width || 1)));
   if (item.dir === "rtl") ratio = 1 - ratio;
-  measureContext ||= document.createElement("canvas").getContext("2d");
-  const key = hasArabic(text) ? (item.font?.serif ? "naskh" : "cairo") : item.font?.mono ? "cousine" : item.font?.serif ? "tinos" : "arimo";
-  measureContext.font = `${item.font?.italic ? "italic " : ""}${item.font?.bold ? "bold " : ""}${item.fontSize}px ${fontFamilyStack(key)}`;
-  const total = measureContext.measureText(text).width || 1;
+  const measure = itemMeasure(item);
+  const total = measure(text) || 1;
   for (let index = 1; index <= text.length; index++) {
-    if (ratio <= measureContext.measureText(text.slice(0, index)).width / total) return index - 1; // the character under the pointer
+    if (ratio <= measure(text.slice(0, index)) / total) return index - 1; // the character under the pointer
   }
   return Math.max(0, text.length - 1);
 }
@@ -2639,81 +2792,356 @@ function configureDrawingBrush() {
   canvas.freeDrawingBrush = brush;
 }
 
-function addText(x = editorState.baseWidth / 2 - 90, y = editorState.baseHeight / 2) {
-  const canvas = editorState.canvas;
-  if (!canvas) return;
-  const safeX = Math.max(8, Math.min(x, editorState.baseWidth - 40));
-  const safeY = Math.max(8, Math.min(y, editorState.baseHeight - 20));
-  const object = new IText("", {
-    left: safeX,
-    top: safeY,
+function textDefaults() {
+  return {
     fontFamily: fontFamilyStack(textFamily()),
     fontSize: ptToPx(editorState.text.size),
     fill: editorState.text.color,
     textAlign: editorState.text.align,
+    lineHeight: editorState.text.lineHeight,
+    fontWeight: editorState.text.bold ? "bold" : "normal",
+    fontStyle: editorState.text.italic ? "italic" : "normal",
+    underline: editorState.text.underline,
+    linethrough: editorState.text.linethrough,
     opacity: 1,
     paintFirst: "fill",
     strokeWidth: 0,
     padding: 6,
-    cornerColor: "#0d7c73",
-    borderColor: "#0d7c73",
-    cornerStyle: "circle",
-    transparentCorners: false,
+    ...SELECTION_STYLE,
     objectCaching: false,
     editable: true,
     selectable: true,
     evented: true,
-  });
+  };
+}
+
+/** A click adds a line of text; a drag adds a box of that width in which the text wraps. */
+function addText(x = editorState.baseWidth / 2 - 90, y = editorState.baseHeight / 2, width = 0) {
+  const canvas = editorState.canvas;
+  if (!canvas) return;
+  const safeX = Math.max(8, Math.min(x, editorState.baseWidth - 40));
+  const safeY = Math.max(8, Math.min(y, editorState.baseHeight - 20));
+  const options = { ...textDefaults(), left: safeX, top: safeY };
+  const object = width > 0 ? new Textbox("", { ...options, width: Math.min(width, editorState.baseWidth - safeX - 4), splitByGrapheme: false }) : new IText("", options);
+  loadEditorFont(object.fontFamily, { weight: object.fontWeight, style: object.fontStyle, text: "Aa أب" });
   canvas.add(object);
+  setActiveTool("select", false);
   canvas.setActiveObject(object);
   object.enterEditing();
   canvas.requestRenderAll();
   recordHistory();
 }
 
-function addShapeObject(type) {
-  const canvas = editorState.canvas;
-  if (!canvas) return;
+const SELECTION_STYLE = { cornerColor: "#0d7c73", borderColor: "#0d7c73", cornerStyle: "circle", transparentCorners: false };
+const SHAPE_TOOLS = new Set(["rectangle", "circle", "line", "arrow"]);
+const MARK_TOOLS = { markHighlight: "highlight", markUnderline: "underline", markStrike: "strike" };
+const DRAG_TOOLS = new Set(["text", ...SHAPE_TOOLS, ...Object.keys(MARK_TOOLS)]);
+const STAMP_TOOLS = new Set(["date", "check", "cross"]);
+
+function shapeFromDrag(tool, start, end) {
+  const strokeWidth = Math.max(2, editorState.pen.width);
   const common = {
-    left: editorState.baseWidth / 2 - 70,
-    top: editorState.baseHeight / 2 - 40,
     stroke: editorState.pen.color,
-    strokeWidth: Math.max(2, editorState.pen.width),
-    fill: "transparent",
-    cornerColor: "#0d7c73",
-    borderColor: "#0d7c73",
-    cornerStyle: "circle",
-    transparentCorners: false,
+    strokeWidth,
+    fill: editorState.shape.filled ? editorState.shape.fill : "transparent",
+    strokeLineJoin: "round",
+    ...SELECTION_STYLE,
+    objectCaching: false,
   };
-  let object;
-  if (type === "rectangle") object = new Rect({ ...common, width: 150, height: 90, rx: 4, ry: 4 });
-  if (type === "circle") object = new Circle({ ...common, radius: 55 });
-  if (type === "line") object = new Line([0, 0, 150, 0], { ...common, fill: editorState.pen.color });
-  if (type === "arrow") {
-    const line = new Line([0, 0, 145, 0], { stroke: editorState.pen.color, strokeWidth: Math.max(2, editorState.pen.width) });
-    const head = new Triangle({
-      left: 145,
-      top: 0,
-      width: 18,
-      height: 22,
-      fill: editorState.pen.color,
-      angle: 90,
-      originX: "center",
-      originY: "center",
-    });
-    object = new Group([line, head], { ...common, fill: editorState.pen.color, width: 155, height: 24 });
+  const box = dragBox(start, end);
+  if (tool === "rectangle") return new Rect({ ...common, left: box.left, top: box.top, width: box.width, height: box.height });
+  if (tool === "circle") return new Ellipse({ ...common, left: box.left, top: box.top, rx: box.width / 2, ry: box.height / 2 });
+  if (tool === "line") return new Line([start.x, start.y, end.x, end.y], { ...common, fill: undefined, strokeLineCap: "round" });
+  return new Path(arrowPathData(start.x, start.y, end.x, end.y, strokeWidth), { ...common, fill: "", strokeLineCap: "round" });
+}
+
+/** Word edges inside one text item, measured in its own font. */
+function wordSpanAt(item, x) {
+  const text = item.text || "";
+  const index = charIndexAt(item, x);
+  let { start, end } = expandSelectionToWord(text, index, index);
+  while (end > start && /\s/.test(text[end - 1])) end -= 1;
+  const measure = itemMeasure(item);
+  const total = measure(text) || 1;
+  const edge = (offset) => {
+    const ratio = measure(text.slice(0, offset)) / total;
+    return item.x + item.width * (item.dir === "rtl" ? 1 - ratio : ratio);
+  };
+  const a = edge(start);
+  const b = edge(end);
+  return [Math.min(a, b), Math.max(a, b)];
+}
+
+function markupFromDrag(kind, start, end) {
+  const items = editorState.textItems.filter((item) => item.text?.trim() && item.upright !== false);
+  let rects = markupRects(items, start, end, kind, wordSpanAt);
+  if (!rects?.length) {
+    // Away from text a highlight marks the dragged area, like a marker would.
+    if (kind !== "highlight") return null;
+    const box = dragBox(start, end);
+    if (box.width < 4 || box.height < 4) return null;
+    rects = [box];
+  }
+  const color = kind === "highlight" ? hexToRgba(editorState.pen.highlightColor, 0.4) : editorState.pen.color;
+  const parts = rects.map(
+    (rect) =>
+      new Rect({
+        left: rect.left,
+        top: rect.top,
+        width: rect.width,
+        height: rect.height,
+        fill: color,
+        strokeWidth: 0,
+        globalCompositeOperation: kind === "highlight" ? "multiply" : "source-over",
+        objectCaching: false,
+      }),
+  );
+  if (parts.length === 1) {
+    parts[0].set(SELECTION_STYLE);
+    return parts[0];
+  }
+  return new Group(parts, { ...SELECTION_STYLE, objectCaching: false });
+}
+
+function updateDragPreview() {
+  const drag = editorState.drag;
+  const canvas = editorState.canvas;
+  if (!drag || !canvas) return;
+  if (drag.preview) canvas.remove(drag.preview);
+  drag.preview = null;
+  const end = drag.shift && SHAPE_TOOLS.has(drag.tool) ? constrainPoint(drag.start, drag.end, drag.tool) : drag.end;
+  let preview = null;
+  if (drag.tool === "text") {
+    const box = dragBox(drag.start, end);
+    if (box.width > 6) preview = new Rect({ ...box, height: Math.max(box.height, ptToPx(editorState.text.size) * 1.3), fill: "rgba(13,124,115,0.06)", stroke: "#0d7c73", strokeWidth: 1, strokeDashArray: [5, 4] });
+  } else if (SHAPE_TOOLS.has(drag.tool)) {
+    preview = shapeFromDrag(drag.tool, drag.start, end);
+  } else if (MARK_TOOLS[drag.tool]) {
+    preview = markupFromDrag(MARK_TOOLS[drag.tool], drag.start, end);
+  }
+  if (preview) {
+    preview.set({ selectable: false, evented: false });
+    canvas.add(preview);
+    drag.preview = preview;
+  }
+  canvas.requestRenderAll();
+}
+
+function finishDrag() {
+  const drag = editorState.drag;
+  const canvas = editorState.canvas;
+  editorState.drag = null;
+  if (!drag || !canvas) return;
+  if (drag.preview) canvas.remove(drag.preview);
+  const moved = Math.hypot(drag.end.x - drag.start.x, drag.end.y - drag.start.y) > 4;
+  if (drag.tool === "text") {
+    const box = dragBox(drag.start, drag.end);
+    if (box.width > 24) addText(box.left, box.top, box.width);
+    else addText(drag.start.x, drag.start.y);
+    return;
+  }
+  let object = null;
+  if (SHAPE_TOOLS.has(drag.tool)) {
+    // A plain click still gives a shape of a useful size at that spot.
+    const end = !moved
+      ? { x: drag.start.x + (["line", "arrow"].includes(drag.tool) ? 150 : 140), y: drag.start.y + (["line", "arrow"].includes(drag.tool) ? 0 : drag.tool === "circle" ? 140 : 90) }
+      : drag.shift
+        ? constrainPoint(drag.start, drag.end, drag.tool)
+        : drag.end;
+    object = shapeFromDrag(drag.tool, drag.start, end);
+  } else if (MARK_TOOLS[drag.tool]) {
+    object = markupFromDrag(MARK_TOOLS[drag.tool], drag.start, moved ? drag.end : drag.start);
+    if (!object) {
+      canvas.requestRenderAll();
+      showToast(t("noTextHere"), true);
+      return;
+    }
   }
   if (!object) return;
   canvas.add(object);
-  canvas.setActiveObject(object);
+  if (SHAPE_TOOLS.has(drag.tool)) {
+    // Shapes are usually adjusted right away; markup stays in its tool for the next words.
+    setActiveTool("select", false);
+    canvas.setActiveObject(object);
+  } else {
+    object.set({ selectable: false, evented: false });
+  }
   canvas.requestRenderAll();
   recordHistory();
 }
 
+function formattedToday() {
+  const locale = { ar: "ar-SA-u-nu-latn-ca-gregory", de: "de-DE", en: "en-GB" }[appState.lang] || "en-GB";
+  try {
+    return new Intl.DateTimeFormat(locale, { year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+  } catch {
+    return new Date().toISOString().slice(0, 10);
+  }
+}
+
+/** Date, check mark and cross: one click places one, the tool stays on for the next. */
+function placeStamp(tool, x, y) {
+  const canvas = editorState.canvas;
+  if (!canvas) return;
+  let object;
+  if (tool === "date") {
+    object = new IText(formattedToday(), { ...textDefaults(), left: x, top: y - ptToPx(editorState.text.size) * 0.6, selectable: false, evented: false });
+    loadEditorFont(object.fontFamily, { weight: object.fontWeight, style: object.fontStyle, text: object.text }).then(() => {
+      fabricCache?.clearFontCache();
+      object.initDimensions();
+      object.setCoords();
+      canvas.requestRenderAll();
+    });
+  } else {
+    const size = Math.max(14, ptToPx(editorState.text.size) * 1.1);
+    object = new Path(STAMP_PATHS[tool], {
+      stroke: tool === "cross" ? "#c62828" : editorState.pen.color,
+      strokeWidth: 3,
+      fill: "",
+      strokeLineCap: "round",
+      strokeLineJoin: "round",
+      scaleX: size / 24,
+      scaleY: size / 24,
+      originX: "center",
+      originY: "center",
+      left: x,
+      top: y,
+      ...SELECTION_STYLE,
+      objectCaching: false,
+      selectable: false,
+      evented: false,
+    });
+  }
+  canvas.add(object);
+  canvas.requestRenderAll();
+  recordHistory();
+}
+
+function isTextObject(object) {
+  return object?.type === "i-text" || object?.type === "textbox";
+}
+
+function textStyleOn(object, style) {
+  if (style === "bold") return Number(object.fontWeight) >= 600 || object.fontWeight === "bold";
+  if (style === "italic") return object.fontStyle === "italic";
+  return Boolean(object[style]);
+}
+
+function textStyleProperties(style, on) {
+  if (style === "bold") return { fontWeight: on ? "bold" : "normal" };
+  if (style === "italic") return { fontStyle: on ? "italic" : "normal" };
+  return { [style]: on };
+}
+
+/** Lines that start with an Arabic letter run right to left, and the alignment follows. */
+function applyTextDirection(object) {
+  if (!isTextObject(object)) return;
+  const direction = firstStrongDirection(object.text);
+  const current = object.direction === "rtl" ? "rtl" : "ltr";
+  if (!direction || direction === current) return;
+  const properties = { direction };
+  if (object.textAlign === (direction === "rtl" ? "left" : "right")) properties.textAlign = direction === "rtl" ? "right" : "left";
+  object.set(properties);
+  object.initDimensions?.();
+  object.setCoords();
+}
+
+function updateSelectedShapeFill(record = true) {
+  const object = editorState.canvas?.getActiveObject();
+  if (!object || !["rect", "ellipse", "circle", "triangle", "polygon"].includes(object.type) || object.replacementMaskId) return;
+  object.set("fill", editorState.shape.filled ? editorState.shape.fill : "transparent");
+  editorState.canvas.requestRenderAll();
+  if (record) recordHistory();
+}
+
+function signaturePadSize() {
+  const wrap = document.querySelector("#signaturePadWrap");
+  return { width: Math.max(260, Math.round(wrap?.clientWidth || 520)), height: 190 };
+}
+
+async function openSignatureModal() {
+  const modal = document.querySelector("#signatureModal");
+  if (!modal) return;
+  modal.hidden = false;
+  if (!editorState.signaturePad) {
+    const { width, height } = signaturePadSize();
+    const pad = new Canvas("signaturePad", { width, height, isDrawingMode: true, enableRetinaScaling: true });
+    editorState.signaturePad = pad;
+    configureSignatureBrush();
+  }
+  if (editorState.signature) await editorState.signaturePad.loadFromJSON(editorState.signature);
+  editorState.signaturePad.requestRenderAll();
+}
+
+function configureSignatureBrush() {
+  const pad = editorState.signaturePad;
+  if (!pad) return;
+  const brush = new PencilBrush(pad);
+  brush.color = editorState.signatureColor;
+  brush.width = 2.6;
+  brush.decimate = 0.6;
+  pad.freeDrawingBrush = brush;
+}
+
+function closeSignatureModal() {
+  const modal = document.querySelector("#signatureModal");
+  if (modal) modal.hidden = true;
+}
+
+async function insertSignature() {
+  const pad = editorState.signaturePad;
+  const canvas = editorState.canvas;
+  const strokes = pad?.getObjects() || [];
+  if (!strokes.length || !canvas) {
+    showToast(t("signatureEmpty"), true);
+    return;
+  }
+  editorState.signature = pad.toObject();
+  const copies = await Promise.all(strokes.map((stroke) => stroke.clone()));
+  copies.forEach((stroke) => stroke.set({ stroke: editorState.signatureColor }));
+  const group = new Group(copies, { ...SELECTION_STYLE, objectCaching: false });
+  const scale = Math.min(1, (editorState.baseWidth * 0.32) / Math.max(1, group.width));
+  group.set({ scaleX: scale, scaleY: scale });
+  group.set({ left: (editorState.baseWidth - group.width * scale) / 2, top: editorState.baseHeight * 0.62 });
+  closeSignatureModal();
+  setActiveTool("select", false);
+  canvas.add(group);
+  canvas.setActiveObject(group);
+  canvas.requestRenderAll();
+  recordHistory();
+  showToast(t("signatureHint"));
+}
+
+function bindSignatureEvents() {
+  document.querySelector("#closeSignatureModal")?.addEventListener("click", closeSignatureModal);
+  document.querySelector("#cancelSignature")?.addEventListener("click", closeSignatureModal);
+  document.querySelector("#signatureModal")?.addEventListener("click", (event) => {
+    if (event.target.id === "signatureModal") closeSignatureModal();
+  });
+  document.querySelector("#clearSignaturePad")?.addEventListener("click", () => {
+    editorState.signaturePad?.clear();
+    editorState.signature = null;
+  });
+  document.querySelector("#signatureColor")?.addEventListener("input", (event) => {
+    editorState.signatureColor = event.target.value;
+    editorState.signaturePad?.getObjects().forEach((stroke) => stroke.set("stroke", event.target.value));
+    editorState.signaturePad?.requestRenderAll();
+    configureSignatureBrush();
+  });
+  document.querySelector("#uploadSignatureButton")?.addEventListener("click", () => {
+    closeSignatureModal();
+    document.querySelector("#editorImageInput")?.click();
+  });
+  document.querySelector("#insertSignature")?.addEventListener("click", insertSignature);
+}
+
+if (import.meta.env?.DEV) window.__editorState = editorState; // test hook, dev server only
+
 function updateSelectedText(properties) {
   const object = editorState.canvas?.getActiveObject();
-  if (!object || object.type !== "i-text") return;
+  if (!isTextObject(object)) return;
   object.set(properties);
+  object.initDimensions?.();
   object.setCoords();
   editorState.canvas.requestRenderAll();
   recordHistory();
@@ -2722,7 +3150,7 @@ function updateSelectedText(properties) {
 function updateSelectedObjectColor(color) {
   const object = editorState.canvas?.getActiveObject();
   if (!object) return;
-  if (object.type === "i-text") object.set("fill", color);
+  if (isTextObject(object)) object.set("fill", color);
   else if (object.type === "group") {
     object.getObjects().forEach((child) => {
       child.set("stroke", color);
@@ -2743,12 +3171,27 @@ function syncSelectionControls() {
   const opacity = Math.round((object.opacity ?? 1) * 100);
   setValue("#objectOpacity", opacity);
   setText("#objectOpacityValue", `${opacity}%`);
-  const color = normalizeColor(object.type === "i-text" ? object.fill : object.stroke);
+  const color = normalizeColor(isTextObject(object) ? object.fill : object.stroke);
   if (color) {
     setValue("#objectColor", color);
     setText("#objectColorValue", color);
   }
-  if (object.type === "i-text") {
+  if (["rect", "ellipse", "circle"].includes(object.type) && !object.replacementMaskId) {
+    const fillColor = normalizeColor(object.fill);
+    const shapeFill = document.querySelector("#shapeFill");
+    if (shapeFill) shapeFill.checked = Boolean(fillColor);
+    if (fillColor) {
+      setValue("#fillColor", fillColor);
+      setText("#fillColorValue", fillColor);
+    }
+  }
+  if (isTextObject(object)) {
+    document.querySelectorAll("[data-text-style]").forEach((button) => {
+      const on = textStyleOn(object, button.dataset.textStyle);
+      button.classList.toggle("active", on);
+      button.setAttribute("aria-pressed", String(on));
+    });
+    setValue("#lineHeight", String(object.lineHeight));
     setValue("#fontFamily", fontKeyFromFamily(object.fontFamily));
     setValue("#fontSize", object.fontSize ? pxToPt(object.fontSize) : editorState.text.size);
     if (normalizeColor(object.fill)) {
@@ -2779,7 +3222,7 @@ function serializeCanvas() {
 }
 
 function isTextObjectEditing(object = editorState.canvas?.getActiveObject()) {
-  return object?.type === "i-text" && object.isEditing;
+  return isTextObject(object) && object.isEditing;
 }
 
 async function copySelectedObject() {
@@ -2977,7 +3420,7 @@ async function exportEditedPdfBytes() {
     try {
       await temp.loadFromJSON(state.json);
       const objects = temp.getObjects();
-      await Promise.all(objects.filter((object) => object.type === "i-text").map((object) => loadEditorFont(object.fontFamily, { weight: object.fontWeight, style: object.fontStyle, text: object.text })));
+      await Promise.all(objects.filter((object) => isTextObject(object)).map((object) => loadEditorFont(object.fontFamily, { weight: object.fontWeight, style: object.fontStyle, text: object.text })));
       fabricCache?.clearFontCache();
       objects.forEach((object) => object.initDimensions?.());
       // Take the replaced words out of the page itself, where that is safe.
@@ -3020,15 +3463,12 @@ async function addBlankPage() {
   if (!editorState.pdf) return;
   showEditorLoading(true, t("workingPages"));
   try {
-    const committed = await exportEditedPdfBytes();
-    const pdfDoc = await PDFDocument.load(committed);
+    const pdfDoc = await PDFDocument.load(editorState.originalBytes, { updateMetadata: false });
     const current = pdfDoc.getPage(editorState.currentPage - 1);
     const { width, height } = current.getSize();
     pdfDoc.insertPage(editorState.currentPage, [width, height]);
     const output = new Uint8Array(await pdfDoc.save());
-    await loadPdfBytes(output, editorState.fileName, editorState.currentPage + 1);
-    editorState.dirty = true;
-    editorState.status = "changed";
+    await reloadKeepingEdits(output, editorState.currentPage + 1, editorState.currentPage + 1, 1);
     updateDocumentStatus();
     showToast(t("pageAdded"));
   } catch (error) {
@@ -3059,13 +3499,10 @@ async function performDeleteCurrentPage() {
   showEditorLoading(true, t("workingPages"));
   try {
     const pageToDelete = editorState.currentPage;
-    const committed = await exportEditedPdfBytes();
-    const pdfDoc = await PDFDocument.load(committed);
+    const pdfDoc = await PDFDocument.load(editorState.originalBytes, { updateMetadata: false });
     pdfDoc.removePage(pageToDelete - 1);
     const output = new Uint8Array(await pdfDoc.save());
-    await loadPdfBytes(output, editorState.fileName, Math.min(pageToDelete, pdfDoc.getPageCount()));
-    editorState.dirty = true;
-    editorState.status = "changed";
+    await reloadKeepingEdits(output, Math.min(pageToDelete, pdfDoc.getPageCount()), pageToDelete, -1);
     updateDocumentStatus();
     showToast(t("pageDeleted"));
   } catch (error) {
@@ -3079,8 +3516,7 @@ async function mergePdfFiles(files) {
   if (!editorState.pdf || !files.length) return;
   showEditorLoading(true, t("workingPages"));
   try {
-    const committed = await exportEditedPdfBytes();
-    const merged = await PDFDocument.load(committed);
+    const merged = await PDFDocument.load(editorState.originalBytes, { updateMetadata: false });
     for (const file of files) {
       if (file.type !== "application/pdf" && !file.name.toLowerCase().endsWith(".pdf")) continue;
       const source = await PDFDocument.load(new Uint8Array(await file.arrayBuffer()));
@@ -3088,9 +3524,7 @@ async function mergePdfFiles(files) {
       copied.forEach((page) => merged.addPage(page));
     }
     const output = new Uint8Array(await merged.save());
-    await loadPdfBytes(output, editorState.fileName, editorState.currentPage);
-    editorState.dirty = true;
-    editorState.status = "changed";
+    await reloadKeepingEdits(output, editorState.currentPage, Infinity, 0);
     updateDocumentStatus();
     showToast(t("filesMerged"));
   } catch (error) {
