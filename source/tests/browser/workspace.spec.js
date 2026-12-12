@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { PDFDocument, degrees } from "pdf-lib";
+import { PDFDocument, StandardFonts, degrees, rgb } from "pdf-lib";
 import { unzipSync } from "fflate";
 import fs from "node:fs/promises";
 
@@ -335,6 +335,35 @@ test("editor tools: dragged shapes, text boxes, text markup and stamps survive p
   // Undo still works on page 1 after the reload: the check mark is gone.
   expect(await pixelAt(page, bytes, 60 / 400, 420 / 600)).toEqual([255, 255, 255]);
   expect(errors).toEqual([]);
+});
+
+test("the cover over edited text also hides dots and tails below the line, not the next line", async ({ page }) => {
+  // White text on a dark banner with a mark 0.45 em under the baseline, like the dots under ي.
+  const pdf = await PDFDocument.create();
+  const font = await pdf.embedFont(StandardFonts.Helvetica);
+  const p = pdf.addPage([400, 600]);
+  p.drawRectangle({ x: 0, y: 380, width: 400, height: 220, color: rgb(0.09, 0.2, 0.31) });
+  p.drawText("Total 100", { x: 40, y: 500, size: 24, font, color: rgb(1, 1, 1) });
+  p.drawRectangle({ x: 58, y: 487, width: 10, height: 3, color: rgb(1, 1, 1) });
+  p.drawText("Next line", { x: 40, y: 462, size: 16, font, color: rgb(1, 1, 1) });
+  const bytes = Buffer.from(await pdf.save());
+  await page.goto("/en/editor");
+  await page.locator("#pdfInput").setInputFiles({ name: "banner.pdf", mimeType: "application/pdf", buffer: bytes });
+  await expect(page.locator("#editorLoading")).not.toHaveClass(/visible/);
+  const b = await page.locator(".upper-canvas").boundingBox();
+  const k = b.width / 400;
+  await page.locator('[data-tool="editExisting"]').click();
+  await page.locator(".upper-canvas").click({ position: { x: 60 * k, y: (600 - 500 - 8) * k } });
+  await page.keyboard.type("Sum"); await page.keyboard.press("Escape");
+  const download = page.waitForEvent("download"); await page.locator("#downloadPdfButton").click();
+  const changed = await fs.readFile(await (await download).path());
+  const [text] = await textInPdf(page, changed);
+  expect(text).toContain("Sum 100");
+  expect(text).toContain("Next line"); // the line below is untouched
+  expect(text).not.toContain("Total");
+  const banner = [Math.round(0.09 * 255), Math.round(0.2 * 255), Math.round(0.31 * 255)];
+  const mark = await pixelAt(page, changed, 63 / 400, (600 - 488.5) / 600);
+  mark.forEach((value, i) => expect(Math.abs(value - banner[i])).toBeLessThan(6));
 });
 
 // ---- image quality and compression -------------------------------------------------
